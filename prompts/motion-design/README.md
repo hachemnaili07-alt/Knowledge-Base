@@ -19,3 +19,7 @@ Prompt 2 assumes the `html-demo` skill is installed:
 ```shell
 npx skills add MengTo/Skills --skill html-demo
 ```
+
+## Results
+
+All three prompts applied to this repository: see [`showreel/`](../../showreel/README.md).

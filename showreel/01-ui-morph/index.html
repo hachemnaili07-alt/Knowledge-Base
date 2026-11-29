@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Knowledge Base — One Shape</title>
+<meta name="viewport" content="width=1440">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=block" rel="stylesheet">
+<style>
+  /* Layout only. Every animated value is written by seek(t). No transitions, no animations. */
+  html, body { margin: 0; background: #E8E5E0; overflow: hidden; }
+  #stage { position: relative; width: 1440px; height: 1440px; background: #E8E5E0; overflow: hidden;
+           font-family: 'Geist', system-ui, sans-serif; font-feature-settings: "tnum" 1, "ss01" 1;
+           -webkit-font-smoothing: antialiased; }
+  #cam { position: absolute; left: 720px; top: 720px; width: 0; height: 0; }
+  #shape { position: absolute; left: 0; top: 0; overflow: hidden; }
+  .layer { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+  .abs { position: absolute; }
+  .c { transform: translate(-50%, -50%); }
+  .t { white-space: nowrap; line-height: 1; letter-spacing: -0.01em; }
+  svg { overflow: visible; position: absolute; left: 0; top: 0; }
+  #cursor { position: absolute; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="cam">
+    <div id="shape">
+      <!-- every state's content lives in world coordinates (origin = canvas centre) -->
+      <div class="layer" id="L_button"><div class="abs c t" id="btnLabel" style="color:#fff;font-size:34px;font-weight:500">Open Knowledge Base</div></div>
+
+      <div class="layer" id="L_loader"><svg width="1" height="1"><circle id="ldArc" cx="0" cy="0" r="24" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg></div>
+
+      <div class="layer" id="L_check"><svg width="1" height="1"><path id="ckPath" d="M-19 1 L-6 14 L20 -13" fill="none" stroke="#0E0E0E" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+
+      <div class="layer" id="L_island">
+        <div class="abs c" id="isDot" style="left:-212px;top:0;width:16px;height:16px;border-radius:8px;background:#FF5A1F"></div>
+        <div class="abs t" style="left:-184px;top:-15px;color:#fff;font-size:30px;font-weight:500">Syncing 282 notes</div>
+        <div id="isWave"></div>
+      </div>
+
+      <div class="layer" id="L_player">
+        <div class="abs" style="left:-350px;top:-140px;width:150px;height:150px;border-radius:26px;background:#FF5A1F"></div>
+        <div class="abs c t" style="left:-275px;top:-65px;color:#0E0E0E;font-size:92px;font-weight:700">#</div>
+        <div class="abs t" style="left:-170px;top:-118px;color:#fff;font-size:38px;font-weight:600">Lo-fi for on-call</div>
+        <div class="abs t" style="left:-170px;top:-66px;color:#A29F9A;font-size:29px;font-weight:500">Knowledge Base Radio</div>
+        <div class="abs" id="plBtn" style="left:242px;top:-113px;width:96px;height:96px;border-radius:48px;background:#fff"></div>
+        <svg width="1" height="1"><path id="plIcon" fill="#0E0E0E"/></svg>
+        <div class="abs" style="left:-350px;top:86px;width:700px;height:8px;border-radius:4px;background:#333"></div>
+        <div class="abs" id="plFill" style="left:-350px;top:86px;height:8px;border-radius:4px;background:#fff"></div>
+        <div class="abs" id="plKnob" style="width:26px;height:26px;border-radius:13px;background:#fff"></div>
+        <div class="abs t" id="plCur" style="left:-350px;top:118px;color:#8C8984;font-size:23px;font-weight:500">0:00</div>
+        <div class="abs t" style="left:300px;top:118px;color:#8C8984;font-size:23px;font-weight:500">3:24</div>
+      </div>
+
+      <div class="layer" id="L_volume">
+        <svg width="1" height="1" id="vlIcon"><g fill="none" stroke="#0E0E0E" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" transform="translate(-382 0)">
+          <path d="M-16 -8 H-8 L4 -18 V18 L-8 8 H-16 Z"/><path id="vlW1" d="M11 -8 A12 12 0 0 1 11 8"/><path id="vlW2" d="M17 -15 A21 21 0 0 1 17 15"/></g></svg>
+        <div class="abs" id="vlTrack" style="left:-320px;top:-5px;height:10px;border-radius:5px;background:#E3E0DB"></div>
+        <div class="abs" id="vlFill" style="left:-320px;top:-5px;height:10px;border-radius:5px;background:#0E0E0E"></div>
+        <div class="abs" id="vlKnob" style="height:36px;top:-18px;border-radius:18px;background:#0E0E0E"></div>
+        <div class="abs t" id="vlVal" style="top:-14px;color:#0E0E0E;font-size:28px;font-weight:600;text-align:right;width:70px"></div>
+      </div>
+
+      <div class="layer" id="L_tabs">
+        <div class="abs" id="tbRail" style="left:-420px;top:-58px;width:840px;height:116px;border-radius:58px;background:#F0EEEA"></div>
+        <div class="abs" id="ind" style="border-radius:52px"></div>
+        <div class="abs c t" id="tb0" style="left:-280px;top:0;font-size:32px;font-weight:600">Notes</div>
+        <div class="abs c t" id="tb1" style="left:0;top:0;font-size:32px;font-weight:600">Topics</div>
+        <div class="abs c t" id="tb2" style="left:280px;top:0;font-size:32px;font-weight:600">Stats</div>
+      </div>
+
+      <div class="layer" id="L_chart">
+        <div class="abs t" style="left:-410px;top:-180px;color:#0E0E0E;font-size:30px;font-weight:600">Biggest notes</div>
+        <div class="abs t" style="left:-410px;top:-142px;color:#8C8984;font-size:23px;font-weight:500">KB per file</div>
+        <div id="chGrid"></div>
+        <div id="chBars"></div>
+        <div id="chLabels"></div>
+        <div class="abs" id="tip" style="height:58px;border-radius:29px;background:#0E0E0E">
+          <div class="abs c t" id="tipText" style="left:50%;top:50%;color:#fff;font-size:24px;font-weight:500;transform:translate(-50%,-50%)">git.md · 39 KB</div>
+        </div>
+      </div>
+
+      <div class="layer" id="L_key"><div class="abs c t" id="keyLabel" style="color:#0E0E0E;font-size:58px;font-weight:600">⌘K</div></div>
+
+      <div class="layer" id="L_palette">
+        <svg width="1" height="1" id="paSearch"><g fill="none" stroke="#0E0E0E" stroke-width="3.5" stroke-linecap="round"><circle cx="0" cy="0" r="12"/><path d="M9 9 L18 18"/></g></svg>
+        <div class="abs t" id="paPh" style="font-size:32px;font-weight:500;color:#A8A49E">Search notes…</div>
+        <div class="abs t" id="paQ" style="font-size:32px;font-weight:600;color:#0E0E0E"></div>
+        <div class="abs" id="paCaret" style="width:3px;height:38px;background:#0E0E0E"></div>
+        <div class="abs" id="paKbd" style="height:40px;border-radius:10px;border:2px solid #E3E0DB;"><div class="abs c t" style="left:50%;top:50%;font-size:20px;font-weight:600;color:#8C8984;transform:translate(-50%,-50%)">esc</div></div>
+        <div class="abs" id="paDiv" style="height:2px;background:#EEECE8"></div>
+        <div class="abs" id="paHi" style="border-radius:20px;background:#0E0E0E"></div>
+        <div id="paRows"></div>
+      </div>
+
+      <div class="layer" id="L_toast">
+        <div class="abs" style="left:-262px;top:-26px;width:52px;height:52px;border-radius:26px;background:#FF5A1F"></div>
+        <svg width="1" height="1"><path d="M-247 0 L-240 7 L-226 -7" fill="none" stroke="#0E0E0E" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div class="abs t" style="left:-188px;top:-15px;color:#fff;font-size:30px;font-weight:500">Opened <span style="font-weight:600">kubernetes.md</span></div>
+      </div>
+    </div>
+    <div id="cursor"><svg width="1" height="1"><path d="M0 0 L0 33 L8.5 25.5 L14 38 L20 35.5 L14.5 23.5 L25.5 23.5 Z" fill="#0E0E0E" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></svg></div>
+  </div>
+</div>
+
+<script>
+/* ───────────────────────── time + springs ───────────────────────── */
+const T = 14;                       // 7 bars at 120 BPM: 28 beats of 0.5 s
+const ACC = '#FF5A1F';
+const wrap = t => ((t % T) + T) % T;
+
+// Closed-form spring step response from 0 to 1. z<1 gives a tiny overshoot.
+function S(t, w, z) {
+  if (t <= 0) return 0;
+  if (z >= 1) return 1 - Math.exp(-w * t) * (1 + w * t);
+  const wd = w * Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + (z * w / wd) * Math.sin(wd * t));
+}
+// A value that changes target many times = sum of one spring per change.
+// Cyclic: each key also contributes from the previous loop, so f(0) == f(T) in value and velocity.
+function track(keys, w = 13, z = 0.84) {
+  keys = keys.slice().sort((a, b) => a[0] - b[0]);
+  const v0 = keys[keys.length - 1][1];
+  let prev = v0;
+  const d = keys.map(k => { const dd = k[1] - prev; prev = k[1]; return [k[0], dd, k[2] || w, k[3] || z]; });
+  return t => { t = wrap(t); let v = v0;
+    for (const [ti, dd, ww, zz] of d) if (dd) v += dd * (S(t - ti, ww, zz) + S(t - ti + T, ww, zz));
+    return v; };
+}
+const lerp = (a, b, k) => a + (b - a) * k;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const rgb = (r, g, b) => `rgb(${r | 0},${g | 0},${b | 0})`;
+function colorTrack(keys, w, z) {
+  const ch = [0, 1, 2].map(i => track(keys.map(k => [k[0], hex(k[1])[i]]), w, z));
+  return t => rgb(clamp(ch[0](t), 0, 255), clamp(ch[1](t), 0, 255), clamp(ch[2](t), 0, 255));
+}
+// Visibility of a content layer: own enter/exit timing, independent of the container morph.
+function vis(tin, tout, win = 22, wout = 34) {
+  return track([[tin, 1, win, 1], [tout, 0, wout, 1]]);
+}
+
+/* ───────────────────────── the one shape ───────────────────────── */
+const WK = 13, ZK = 0.8;  // container spring
+const shapeKeys = [
+  // t,    w,   h,   r
+  [0.50, 112, 112, 56],   // loader
+  [2.00, 540, 120, 60],   // island
+  [2.50, 790, 360, 56],   // player
+  [5.00, 880, 132, 66],   // volume
+  [7.50, 240, 132, 66],   // toggle
+  [8.50, 840, 132, 66],   // tabs
+  [10.0, 940, 720, 48],   // chart
+  [11.5, 150, 150, 40],   // ⌘K
+  [12.0, 820, 592, 32],   // palette, 6 rows
+  [12.29, 820, 364, 32],  // 'k' → 3 rows
+  [12.54, 820, 288, 32],  // 'kub' → 2 rows
+  [13.0, 620, 112, 56],   // toast
+  [13.5, 420, 112, 56],   // button
+];
+const shW = track(shapeKeys.map(k => [k[0], k[1]]), WK, ZK);
+const shH = track(shapeKeys.map(k => [k[0], k[2]]), WK, ZK);
+const shR = track(shapeKeys.map(k => [k[0], k[3]]), WK, ZK);
+const shBG = colorTrack([[0.5, '#0E0E0E'], [1.5, ACC], [2.0, '#0E0E0E'], [5.0, '#FFFFFF'], [7.5, '#D3CEC7'],
+                         [8.0, '#0E0E0E'], [8.5, '#FFFFFF'], [13.0, '#0E0E0E']], 16, 1);
+const press = track([[0.36, 1, 45, 1], [0.5, 0, 30, 1], [2.86, 1, 45, 1], [3.0, 0, 30, 1], [7.86, 1, 45, 1], [8.0, 0, 30, 1],
+                     [11.86, 1, 45, 1], [12.0, 0, 30, 1], [12.88, 1, 45, 1], [13.0, 0, 30, 1]]);
+const hoverBtn = track([[13.88, 1, 18, 1], [0.5, 0, 30, 1]]);
+
+/* ───────────────────────── cursor ───────────────────────── */
+// [time the hand starts moving, x, y, stiffness]
+const CK = [
+  [13.55, 96, 34, 11], [1.15, 118, 112, 8], [2.55, 292, -50, 11], [3.06, -213, 90, 10.5],
+  [3.56, 190, 92, 6.2], [4.62, -88, 4, 9.5], [5.56, 520, 6, 5.6], [7.06, 18, 22, 10],
+  [8.55, -275, 14, 11], [9.04, 272, 12, 11], [10.5, -58, 150, 10], [11.55, 30, 34, 11],
+  [12.45, 120, -36, 9], [12.7, 150, -92, 12],
+];
+const curX = track(CK.map(k => [k[0], k[1], k[3]]), 10, 0.98);
+const curY = track(CK.map(k => [k[0], k[2], k[3]]), 10, 0.98);
+const curDown = track([[0.38, 1, 50, 1], [0.5, 0, 40, 1], [2.88, 1, 50, 1], [3.0, 0, 40, 1], [3.46, 1, 50, 1], [4.5, 0, 40, 1],
+  [5.46, 1, 50, 1], [7.0, 0, 40, 1], [7.88, 1, 50, 1], [8.0, 0, 40, 1], [8.9, 1, 50, 1], [9.0, 0, 40, 1], [9.4, 1, 50, 1], [9.5, 0, 40, 1],
+  [11.88, 1, 50, 1], [12.0, 0, 40, 1], [12.9, 1, 50, 1], [13.0, 0, 40, 1]]);
+
+/* ───────────────────────── per-state values ───────────────────────── */
+// progress bar: paused, plays from 3.0, scrubbed 3.5–4.5 by direct manipulation
+const PL_X0 = -350, PL_W = 700, RATE = 0.03, P0 = 0.2;
+const pFromCursor = t => clamp((curX(t) - PL_X0) / PL_W);
+function progress(t) {
+  t = wrap(t);
+  if (t < 3.0) return P0;
+  if (t < 3.5) return P0 + RATE * (t - 3.0);
+  if (t < 4.5) return pFromCursor(t);
+  return pFromCursor(4.5) + RATE * (t - 4.5);
+}
+const plKnobScale = track([[3.5, 1.45, 22, 0.75], [4.5, 1, 16, 0.6]]);
+const playMorph = track([[3.0, 1, 18, 0.9], [13.5, 0, 30, 1]]); // 0 play → 1 pause
+
+// volume: held 5.5–7.0, stretches past max, springs back from wherever it was released
+const VL_X0 = -320, VL_W = 640, V0 = 0.35;
+const rawV = t => (curX(t) - VL_X0) / VL_W;
+const rubber = px => 110 * (1 - Math.exp(-px / 150));
+function volume(t) {                      // returns [value 0..1, stretch px]
+  t = wrap(t);
+  if (t < 5.5) return [V0, 0];
+  const held = tt => { const r = rawV(tt); return [clamp(r), rubber(Math.max(0, (r - 1) * VL_W))]; };
+  if (t < 7.0) return held(t);
+  const [vr, sr] = held(7.0), k = 1 - S(t - 7.0, 15, 0.78);
+  return [lerp(1, vr, k), sr * k];
+}
+const vlKnobW = track([[5.5, 46, 22, 0.8], [7.0, 36, 16, 0.6]]);
+
+// toggle knob → tab indicator. Two edges on two springs: the leading edge runs ahead.
+const FAST = 26, SLOW = 12.5;
+const indL = track([[8.0, 4, SLOW], [8.5, 150, SLOW], [9.0, -410, FAST], [9.5, 150, SLOW], [13.5, -112, 40, 1]], 12, 0.86);
+const indR = track([[8.0, 112, FAST], [8.5, 410, FAST], [9.0, -150, SLOW], [9.5, 410, FAST], [13.5, -4, 40, 1]], 12, 0.86);
+const indH = track([[8.5, 104, 16], [13.5, 108, 40, 1]], 16, 0.86);
+const indC = colorTrack([[8.5, '#0E0E0E'], [13.5, '#FFFFFF']], 16, 1);
+const tabsY = track([[10.0, -262, WK, ZK], [13.5, 0, 40, 1]], WK, ZK);
+const railA = track([[10.0, 1, 14, 1], [13.5, 0, 40, 1]], 14, 1);
+
+// chart
+const BARS = [['mac', 89], ['travel', 80], ['git', 39], ['readme', 37], ['aws', 31], ['informatica', 30]];
+const BASE = 280, HMAX = 360, BX = i => -375 + i * 150;
+const barH = BARS.map((b, i) => track([[10.06 + i * 0.07, b[1] / 89 * HMAX, 15, 0.82], [11.5, 0, 30, 1]]));
+const barHot = track([[11.0, 1, 22, 1], [11.5, 0, 22, 1]]);
+const tipA = track([[11.0, 1, 22, 0.8], [11.45, 0, 40, 1]]);
+const gridDraw = track([[10.02, 1, 10, 1], [11.5, 0, 40, 1]]);
+
+// palette
+const ROWS = ['aws.md', 'docker.md', 'git.md', 'kubernetes.md', 'kustomize.md', 'kubernetes-upgrades.md'];
+const TYPE_T = [12.25, 12.375, 12.5, 12.625], QUERY = 'kube';
+const matchAt = (row, n) => n === 0 || (n <= 2 ? row.startsWith(QUERY.slice(0, n)) : row.startsWith(QUERY.slice(0, n)));
+const rowIdx = ROWS.map(row => {               // target slot of each row after each keystroke
+  const keys = [[12.0, ROWS.indexOf(row)]];
+  TYPE_T.forEach((tt, n) => { const vis = ROWS.filter(r => matchAt(r, n + 1)); keys.push([tt, vis.includes(row) ? vis.indexOf(row) : keys[keys.length - 1][1]]); });
+  keys.push([13.5, ROWS.indexOf(row), 40, 1]);
+  return track(keys, 17, 0.84);
+});
+const rowA = ROWS.map(row => {
+  const keys = [[12.0, 1, 30, 1]];
+  TYPE_T.forEach((tt, n) => keys.push([tt + 0.01, matchAt(row, n + 1) ? 1 : 0, 34, 1]));
+  keys.push([13.5, 1, 40, 1]);
+  return track(keys, 30, 1);
+});
+const enterKey = track([[12.88, 1, 45, 1], [13.0, 0, 30, 1]]);
+
+// layer visibility (own timing: exit before the morph lands, enter after it starts)
+const V = {
+  button: vis(13.62, 0.5), loader: vis(0.6, 1.48), check: vis(1.53, 1.98), island: vis(2.1, 2.47),
+  player: vis(2.64, 4.98), volume: vis(5.12, 7.47), tabs: vis(8.62, 11.47), chart: vis(10.12, 11.47),
+  key: vis(11.62, 11.98), palette: vis(12.1, 12.97), toast: vis(13.1, 13.47),
+};
+
+/* ───────────────────────── DOM ───────────────────────── */
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const waveBars = [...Array(5)].map((_, i) => { const d = document.createElement('div'); d.className = 'abs';
+  Object.assign(d.style, { width: '6px', borderRadius: '3px', background: '#fff', left: (176 + i * 13) + 'px' }); $('isWave').appendChild(d); return d; });
+const gridLines = [0, 1, 2, 3].map(i => { const d = document.createElement('div'); d.className = 'abs';
+  Object.assign(d.style, { left: '-430px', height: '2px', background: i ? '#F0EEEA' : '#E3E0DB', top: (BASE - i * 120 - 1) + 'px', transformOrigin: '0 0' }); $('chGrid').appendChild(d); return d; });
+const barEls = BARS.map((b, i) => { const d = document.createElement('div'); d.className = 'abs';
+  Object.assign(d.style, { left: (BX(i) - 42) + 'px', width: '84px', borderRadius: '14px 14px 6px 6px' }); $('chBars').appendChild(d); return d; });
+const barLbl = BARS.map((b, i) => { const d = document.createElement('div'); d.className = 'abs c t'; d.textContent = b[0];
+  Object.assign(d.style, { left: BX(i) + 'px', top: (BASE + 34) + 'px', fontSize: '22px', fontWeight: 500, color: '#8C8984' }); $('chLabels').appendChild(d); return d; });
+const rowEls = ROWS.map(r => { const d = document.createElement('div'); d.className = 'abs t';
+  d.innerHTML = `<span class="m"></span><span class="r"></span>`; Object.assign(d.style, { fontSize: '30px', fontWeight: 500, left: '-340px' });
+  const ic = document.createElementNS(NS, 'svg'); ic.setAttribute("width", 1); ic.setAttribute("height", 1);
+  ic.innerHTML = '<g fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M-8 -12 H3 L9 -6 V12 H-8 Z"/><path d="M-3 0 H4 M-3 5 H4"/></g>';
+  ic.style.left = '-36px'; ic.style.top = '15px'; d.appendChild(ic); $('paRows').appendChild(d); return d; });
+const retEl = document.createElement('div'); retEl.className = 'abs';
+retEl.innerHTML = `<svg width="1" height="1"><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 -9 V2 H-9 M-4 -3 L-9 2 L-4 7"/></g></svg>`;
+$('paRows').appendChild(retEl);
+
+const px = v => v.toFixed(2) + 'px';
+function setLayer(el, a, extra = '') {
+  el.style.opacity = a.toFixed(4);
+  el.style.filter = a > 0.995 ? 'none' : `blur(${((1 - a) * 9).toFixed(2)}px)`;
+  el.style.visibility = a < 0.003 ? 'hidden' : 'visible';
+  el.style.transform = `translate(${extra}) scale(${(0.965 + 0.035 * a).toFixed(4)})`;
+}
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+/* play ↔ pause: two quads morph point by point */
+const PLAY = [[[-14, -22], [4, -11.5], [4, 11.5], [-14, 22]], [[4, -11.5], [22, 0], [22, 0], [4, 11.5]]];
+const PAUSE = [[[-15, -20], [-4, -20], [-4, 20], [-15, 20]], [[4, -20], [15, -20], [15, 20], [4, 20]]];
+function quadPath(k, cx, cy) {
+  return [0, 1].map(q => 'M' + PLAY[q].map((p, i) => `${(cx + lerp(p[0], PAUSE[q][i][0], k)).toFixed(2)} ${(cy + lerp(p[1], PAUSE[q][i][1], k)).toFixed(2)}`).join(' L') + 'Z').join(' ');
+}
+
+/* ───────────────────────── seek(t): the only thing that draws ───────────────────────── */
+window.seek = function (tIn) {
+  const t = wrap(tIn);
+  const [vol, stretch] = volume(t);
+  const w = shW(t), h = shH(t), r = shR(t);
+  const sw = w + stretch, ox = stretch / 2;
+  const sp = 1 - 0.035 * press(t) + 0.012 * hoverBtn(t) * V.button(t);
+
+  // camera: zoom so each state fills the frame, but keep a sense of the size change
+  const zoom = Math.min(2.3, Math.pow(1180 / Math.max(w, h * 1.3), 0.8));
+  $('cam').style.transform = `scale(${zoom.toFixed(5)})`;
+
+  const sh = $('shape').style;
+  sh.width = px(sw); sh.height = px(h); sh.borderRadius = px(Math.min(r, h / 2, sw / 2));
+  sh.transform = `translate(${px(-sw / 2 + ox)}, ${px(-h / 2)}) scale(${sp.toFixed(4)})`;
+  sh.transformOrigin = '50% 50%';
+  sh.background = shBG(t);
+  sh.boxShadow = `0 ${(18 - 8 * press(t)).toFixed(1)}px ${(48 - 14 * press(t)).toFixed(1)}px rgba(40,30,20,0.13), 0 2px 6px rgba(40,30,20,0.08)`;
+  // layers live in world coordinates: undo the container's own offset
+  const L = (id, a) => setLayer($(id), a, `${px(sw / 2 - ox)}, ${px(h / 2)}`);
+
+  // button
+  L('L_button', V.button(t));
+  // loader: arc length steps on every beat, rotation is continuous
+  L('L_loader', V.loader(t));
+  { const len = 2 * Math.PI * 24, k = 0.18 + 0.5 * track([[0.5, 0, 18], [1.0, 1, 18], [1.5, 0.3, 18]])(t);
+    const a = $('ldArc'); a.setAttribute('stroke-dasharray', `${(len * k).toFixed(2)} ${len}`);
+    a.setAttribute('transform', `rotate(${(t * 520 - 90).toFixed(2)})`); }
+  // check draws itself
+  L('L_check', V.check(t));
+  { const len = 52, k = S(t - 1.56, 16, 1); $('ckPath').setAttribute('stroke-dasharray', `${(len * k).toFixed(2)} 100`); }
+  // island: waveform locked to the beat
+  L('L_island', V.island(t));
+  waveBars.forEach((b, i) => { const env = Math.exp(-((t * 2) % 1) * 3.2);
+    const hh = 10 + 24 * env * (0.55 + 0.45 * Math.sin(i * 1.9 + t * 9)); b.style.height = px(hh); b.style.top = px(-hh / 2); });
+  $('isDot').style.opacity = (0.55 + 0.45 * Math.cos(t * Math.PI * 4)).toFixed(3);
+  // player
+  L('L_player', V.player(t));
+  { const p = progress(t), x = PL_X0 + PL_W * p, ks = plKnobScale(t);
+    $('plFill').style.width = px(PL_W * p);
+    const kn = $('plKnob').style; kn.left = px(x - 13); kn.top = px(77); kn.transform = `scale(${ks.toFixed(4)})`;
+    $('plCur').textContent = fmt(p * 204);
+    const pb = 1 - 0.07 * press(t) * (t > 2.6 && t < 3.2 ? 1 : 0);
+    $('plBtn').style.transform = `scale(${pb.toFixed(4)})`;
+    $('plIcon').setAttribute('d', quadPath(clamp(playMorph(t), -0.05, 1.05), 290, -65));
+    $('plIcon').setAttribute('transform', `translate(290 -65) scale(${pb.toFixed(4)}) translate(-290 65)`); }
+  // volume
+  L('L_volume', V.volume(t));
+  { const kx = VL_X0 + VL_W * vol + stretch, kw = vlKnobW(t);
+    $('vlTrack').style.width = px(VL_W + stretch); $('vlFill').style.width = px(kx - VL_X0);
+    const kn = $('vlKnob').style; kn.width = px(kw); kn.left = px(kx - kw / 2);
+    const vv = $('vlVal'); vv.textContent = Math.round(vol * 100); vv.style.left = px(354 + stretch);
+    $('vlW1').style.opacity = clamp(vol * 3).toFixed(3); $('vlW2').style.opacity = clamp(vol * 3 - 1.4).toFixed(3); }
+  // toggle knob → tab indicator (visible from the toggle until the chart folds)
+  { const a = vis(7.6, 11.47)(t);
+    const l = indL(t), rr = indR(t), ih = indH(t), ty = tabsY(t);
+    const ind = $('ind').style;
+    ind.left = px(l); ind.width = px(Math.max(rr - l, ih)); ind.height = px(ih); ind.top = px(ty - ih / 2);
+    ind.borderRadius = px(ih / 2); ind.background = indC(t);
+    ind.opacity = a.toFixed(4);
+    ind.boxShadow = '0 3px 10px rgba(40,30,20,' + (0.18 * clamp(1 - (t - 8.4) * 4)).toFixed(3) + ')';
+    // stage tabs: labels and rail
+    $('L_tabs').style.visibility = 'visible'; $('L_tabs').style.transform = `translate(${px(sw / 2 - ox)}, ${px(h / 2)})`;
+    $('L_tabs').style.opacity = 1;
+    const la = V.tabs(t);
+    const rail = $('tbRail').style; rail.top = px(ty - 58); rail.opacity = (railA(t) * la).toFixed(4);
+    ['tb0', 'tb1', 'tb2'].forEach((id, i) => {
+      const cx = -280 + i * 280, cover = clamp((Math.min(rr, cx + 60) - Math.max(l, cx - 60)) / 120);
+      const c = Math.round(lerp(140, 255, cover)), c2 = Math.round(lerp(137, 255, cover)), c3 = Math.round(lerp(132, 255, cover));
+      const e = $(id).style; e.color = rgb(c, c2, c3); e.top = px(ty); e.opacity = la.toFixed(4);
+      e.filter = la > 0.995 ? 'none' : `blur(${((1 - la) * 8).toFixed(2)}px)`;
+    }); }
+  // chart
+  L('L_chart', V.chart(t));
+  { const hot = barHot(t);
+    gridLines.forEach((g, i) => { g.style.width = px(860); g.style.transform = `scaleX(${clamp(gridDraw(t) * 1.2 - i * 0.07).toFixed(4)})`; });
+    barEls.forEach((b, i) => { const hh = Math.max(0, barH[i](t)); b.style.height = px(hh); b.style.top = px(BASE - hh);
+      const k = i === 2 ? hot : 0; const base = hex('#0E0E0E'), acc = hex(ACC);
+      b.style.background = rgb(lerp(base[0], acc[0], k), lerp(base[1], acc[1], k), lerp(base[2], acc[2], k)); });
+    barLbl.forEach((b, i) => b.style.color = i === 2 && hot > 0.5 ? '#0E0E0E' : '#8C8984');
+    const ta = tipA(t), tip = $('tip').style, bh = Math.max(0, barH[2](t));
+    tip.width = px(210); tip.left = px(BX(2) - 105); tip.top = px(BASE - bh - 80 + 10 * (1 - ta));
+    tip.opacity = clamp(ta).toFixed(4); tip.transform = `scale(${(0.9 + 0.1 * ta).toFixed(4)})`; }
+  // ⌘K keycap
+  L('L_key', V.key(t));
+  $('keyLabel').style.marginTop = px(4 * press(t));
+  // palette
+  L('L_palette', V.palette(t));
+  { const top = -h / 2, n = TYPE_T.filter(tt => t >= tt).length;
+    const s = $('paSearch'); s.style.left = px(-360); s.style.top = px(top + 52);
+    const q = $('paQ'); q.textContent = QUERY.slice(0, n); q.style.left = px(-326); q.style.top = px(top + 36);
+    const ph = $('paPh'); ph.style.left = px(-326); ph.style.top = px(top + 36); ph.style.opacity = n ? 0 : 1;
+    const qwWorld = n ? q.offsetWidth : 0;
+    const car = $('paCaret').style; car.left = px(-326 + qwWorld + 3); car.top = px(top + 33);
+    car.opacity = (t > TYPE_T[3] + 0.05 ? (Math.floor(t * 4) % 2 ? 0.15 : 1) : 1).toFixed(2);
+    const kb = $('paKbd').style; kb.left = px(300); kb.width = px(60); kb.top = px(top + 32);
+    const dv = $('paDiv').style; dv.left = px(-410); dv.width = px(820); dv.top = px(top + 104);
+    const hi = $('paHi').style; hi.left = px(-394); hi.width = px(788); hi.height = px(68); hi.top = px(top + 120);
+    hi.transform = `scale(${(1 - 0.02 * enterKey(t)).toFixed(4)})`;
+    rowEls.forEach((el, i) => {
+      const idx = rowIdx[i](t), a = rowA[i](t), y = top + 120 + idx * 76;
+      el.style.top = px(y + 19); el.style.opacity = clamp(a).toFixed(4);
+      el.style.filter = a > 0.99 ? 'none' : `blur(${((1 - a) * 6).toFixed(2)}px)`;
+      const onHi = clamp(1 - Math.abs(idx) * 1.6) * (a > 0.5 ? 1 : 0);
+      const col = onHi > 0.5 ? '#FFFFFF' : '#0E0E0E';
+      const nq = Math.min(n, ROWS[i].startsWith(QUERY.slice(0, n)) ? n : 0);
+      el.querySelector('.m').textContent = ROWS[i].slice(0, nq);
+      el.querySelector('.m').style.cssText = `font-weight:700;color:${onHi > 0.5 ? '#fff' : '#0E0E0E'}`;
+      el.querySelector('.r').textContent = ROWS[i].slice(nq);
+      el.querySelector('.r').style.color = onHi > 0.5 ? '#D9D6D1' : '#55524E';
+      el.querySelector('g').setAttribute('stroke', col);
+    });
+    const rt = retEl.style; rt.left = px(360); rt.top = px(top + 154); rt.transform = `scale(${(1 - 0.18 * enterKey(t)).toFixed(4)})`; }
+  // toast
+  L('L_toast', V.toast(t));
+
+  // cursor (screen-size constant: undo camera zoom)
+  { const cs = $('cursor').style, d = curDown(t);
+    cs.transform = `translate(${px(curX(t))}, ${px(curY(t))}) scale(${((1 - 0.12 * d) / zoom * 1.25).toFixed(4)})`;
+    cs.transformOrigin = '0 0'; }
+};
+
+/* preview driver (the render ignores it and calls seek directly) */
+const qs = new URLSearchParams(location.search);
+document.fonts.ready.then(() => {
+  if (qs.has('t')) { seek(parseFloat(qs.get('t'))); return; }
+  if (qs.has('render')) { seek(0); return; }
+  const t0 = performance.now();
+  const loop = () => { seek((performance.now() - t0) / 1000); requestAnimationFrame(loop); };
+  loop();
+});
+</script>
+</body>
+</html>

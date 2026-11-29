@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Knowledge Base — Gallery</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  @font-face { font-family: 'GeistEmbed'; src: url(data:font/ttf;base64,@FONT_B64@) format('truetype'); font-weight: 700; }
+  html, body { margin: 0; height: 100%; background: #ECEAE5; overflow: hidden; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { TTFLoader } from 'three/addons/loaders/TTFLoader.js';
+import { Font } from 'three/addons/loaders/FontLoader.js';
+import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+
+const GLYPHS = @GLYPHS_JSON@;
+const ATLAS = 'data:image/jpeg;base64,@ATLAS_B64@';
+const HI_A = 'data:image/jpeg;base64,@HIA_B64@', HI_B = 'data:image/jpeg;base64,@HIB_B64@';
+const FONT_B64 = '@FONT_B64@';
+const COLS = 10, ROWS = 8, NCELL = 80;
+const DURATION = 20;
+const ORANGE = new THREE.Color('#FF5A1F');
+const BG = new THREE.Color('#ECEAE5');
+
+const params = new URLSearchParams(location.search);
+const RENDER = params.has('render');
+
+/* ───────────── seeded randomness: same numbers in preview and render ───────────── */
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rand = mulberry32(20261129);
+
+/* ───────────── easing / springs as functions of time ───────────── */
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const smoother = x => { x = clamp(x); return x * x * x * (x * (x * 6 - 15) + 10); };        // ease in-out
+const expoInOut = x => { x = clamp(x); return x === 0 ? 0 : x === 1 ? 1 : x < 0.5 ? Math.pow(2, 20 * x - 10) / 2 : (2 - Math.pow(2, -20 * x + 10)) / 2; };
+function spring(t, w, z) { if (t <= 0) return 0; const wd = w * Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + (z * w / wd) * Math.sin(wd * t)); }
+
+/* ───────────── renderer ───────────── */
+const W = RENDER ? 1920 : innerWidth, H = RENDER ? 1080 : innerHeight;
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: RENDER });
+renderer.setPixelRatio(RENDER ? 1 : Math.min(devicePixelRatio, 1.5));
+renderer.setSize(W, H);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.92;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = BG.clone();
+scene.fog = new THREE.Fog(BG.clone(), 30, 200);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+scene.environmentIntensity = 0.42;
+
+const camera = new THREE.PerspectiveCamera(35, W / H, 0.05, 600);
+
+/* light: key (sun, soft shadows), fill (sky), rim (behind) */
+const hemi = new THREE.HemisphereLight(0xffffff, 0xb8b0a4, 0.38); scene.add(hemi);
+const key = new THREE.DirectionalLight(0xfff1e0, 3.4);
+key.castShadow = true; key.shadow.mapSize.set(4096, 4096); key.shadow.radius = 4;
+scene.add(key, key.target);
+const rim = new THREE.DirectionalLight(0xdfe8ff, 1.0); scene.add(rim, rim.target);
+const SUN = new THREE.Vector3(0.62, 0.62, 0.55).normalize();
+const RIM = new THREE.Vector3(-0.5, 0.45, -0.75).normalize();
+
+/* ───────────── world: the wordmark is the floor plan ───────────── */
+const WALL_H = 3.9;
+const floorMat = new THREE.MeshPhysicalMaterial({ color: 0x8a8275, roughness: 0.58, clearcoat: 0.3, clearcoatRoughness: 0.45 });
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), floorMat);
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+const capMat = new THREE.MeshPhysicalMaterial({ color: 0xfbfaf8, roughness: 0.55, clearcoat: 0.15 });
+const sideMat = new THREE.MeshPhysicalMaterial({ color: 0xeeebe5, roughness: 0.92, sheen: 0.2 });
+const oCapMat = capMat.clone();
+const pointIn = (poly, x, y) => { let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+const letterMeshes = [];
+GLYPHS.letters.forEach((L, li) => {
+  // nesting depth decides outer vs hole (robust against winding)
+  const depth = L.polys.map((p, i) => L.polys.filter((q, j) => j !== i && pointIn(q, p[0][0], p[0][1])).length);
+  const shapes = [];
+  L.polys.forEach((p, i) => { if (depth[i] % 2) return;
+    const s = new THREE.Shape(p.map(([x, y]) => new THREE.Vector2(x, -y)));
+    L.polys.forEach((q, j) => { if (depth[j] === depth[i] + 1 && pointIn(p, q[0][0], q[0][1])) s.holes.push(new THREE.Path(q.map(([x, y]) => new THREE.Vector2(x, -y)))); });
+    shapes.push(s); });
+  const g = new THREE.ExtrudeGeometry(shapes, { depth: WALL_H, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 2, curveSegments: 4 });
+  g.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(g, [L.ch === 'O' && li === 2 ? oCapMat : capMat, sideMat]);
+  m.castShadow = m.receiveShadow = true; scene.add(m); letterMeshes.push(m);
+});
+const lettersBox = new THREE.Box3(); letterMeshes.forEach(m => lettersBox.expandByObject(m));
+
+/* ───────────── cards: hundreds of posters on the letter walls ───────────── */
+const CW = 1.2, CH = 1.6, CD = 0.05, ROW_Y = [1.02, 2.78];
+const slots = GLYPHS.slots.map(s => ({ x: s[0], z: s[1], nx: s[2], nz: s[3], letter: s[4], poly: s[5], u: s[6] }));
+const O_IDX = GLYPHS.letters.findIndex(l => l.ch === 'O');
+const oPolys = GLYPHS.letters[O_IDX].polys;
+const oOuter = oPolys.reduce((a, p) => (p.length > a.length ? p : a), oPolys[0]);
+const oOuterIdx = oPolys.indexOf(oOuter), oInnerIdx = 1 - oOuterIdx;
+const oCx = oOuter.reduce((s, p) => s + p[0], 0) / oOuter.length, oCz = oOuter.reduce((s, p) => s + p[1], 0) / oOuter.length;
+const best = (filter, score) => slots.filter(filter).reduce((a, s) => (score(s) > score(a) ? s : a));
+// macro card: south-west face of the O; hero card: north wall inside the O's counter, facing south
+const M = best(s => s.letter === O_IDX && s.poly === oOuterIdx, s => -0.55 * s.nx + 0.83 * s.nz);
+const Hc = best(s => s.letter === O_IDX && s.poly === oInnerIdx, s => s.nz);
+const mIdx = slots.indexOf(M), hIdx = slots.indexOf(Hc);
+
+const cardGeo = new THREE.BoxGeometry(CW, CH, CD);
+const cardMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.32, metalness: 0.0, clearcoat: 1, clearcoatRoughness: 0.12 });
+const uniforms = { uTime: { value: 0 }, uAtlas: { value: null }, uHiA: { value: null }, uHiB: { value: null }, uOrange: { value: ORANGE } };
+const N = slots.length * 2;   // two rows per slot
+const aCell = new Float32Array(N), aWave = new Float32Array(N), aKick = new Float32Array(N * 2), aTrace = new Float32Array(N);
+const WAVE_T0 = 4.5, WAVE_V = 8, KICK_T = 10.42, TRACE_T0 = 13.9, TRACE_DUR = 2.4;
+const mPos = new THREE.Vector2(M.x, M.z), hPos = new THREE.Vector2(Hc.x, Hc.z);
+const HERO_I = hIdx * 2 + 1, MACRO_I = mIdx * 2 + 1;
+slots.flatMap(s => [s, s]).forEach((s, i) => {
+  aCell[i] = Math.floor(rand() * NCELL);
+  const p = new THREE.Vector2(s.x, s.z);
+  aWave[i] = WAVE_T0 + p.distanceTo(mPos) / WAVE_V + rand() * 0.03;
+  const dk = p.distanceTo(hPos);
+  aKick[i * 2] = KICK_T + dk * 0.045; aKick[i * 2 + 1] = i === HERO_I ? 0 : 0.16 * Math.exp(-dk / 3.2);
+  aTrace[i] = s.letter === O_IDX ? TRACE_T0 + TRACE_DUR * ((Math.atan2(s.z - oCz, s.x - oCx) / (2 * Math.PI) + 0.75) % 1) : -1;
+});
+aCell[MACRO_I] = 56; aCell[HERO_I] = 38;               // "Memorizing Six Git Commands", "Exiting Vim"
+cardGeo.setAttribute('aCell', new THREE.InstancedBufferAttribute(aCell, 1));
+cardGeo.setAttribute('aWave', new THREE.InstancedBufferAttribute(aWave, 1));
+cardGeo.setAttribute('aKick', new THREE.InstancedBufferAttribute(aKick, 2));
+cardGeo.setAttribute('aTrace', new THREE.InstancedBufferAttribute(aTrace, 1));
+
+cardMat.onBeforeCompile = (sh) => {
+  Object.assign(sh.uniforms, uniforms);
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', `#include <common>
+      attribute float aCell; attribute float aWave; attribute vec2 aKick; attribute float aTrace;
+      uniform float uTime; varying vec2 vCardUv; varying float vFront; varying float vGlow; varying float vCell;
+      // impulse response of a damped spring: what's hit moves, then settles
+      float ring(float t, float w, float z) { if (t <= 0.0) return 0.0; float wd = w * sqrt(1.0 - z*z); return exp(-z*w*t) * sin(wd*t); }
+      float tiltAngle() { return 0.22 * ring(uTime - aWave, 7.0, 0.42) + aKick.y * ring(uTime - aKick.x, 9.0, 0.35); }
+      vec3 rotY(vec3 v, float a) { float c = cos(a), s = sin(a); return vec3(c*v.x + s*v.z, v.y, -s*v.x + c*v.z); }`)
+    .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+      objectNormal = rotY(objectNormal, tiltAngle());`)
+    .replace('#include <begin_vertex>', `#include <begin_vertex>
+      transformed = rotY(transformed - vec3(-0.6, 0.0, -0.025), tiltAngle()) + vec3(-0.6, 0.0, -0.025);
+      vCardUv = uv; vFront = step(0.5, normal.z); vCell = aCell;
+      float wv = exp(-pow((uTime - aWave) / 0.3, 2.0));
+      float tr = aTrace < 0.0 ? 0.0 : smoothstep(aTrace - 0.05, aTrace + 0.12, uTime) * (0.55 + 0.45 * exp(-(uTime - aTrace) * 2.0));
+      vGlow = max(wv, tr);`);
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', `#include <common>
+      uniform sampler2D uAtlas; uniform sampler2D uHiA; uniform sampler2D uHiB; uniform float uTime; uniform vec3 uOrange;
+      varying vec2 vCardUv; varying float vFront; varying float vGlow; varying float vCell;`)
+    .replace('#include <map_fragment>', `
+      if (vFront > 0.5) {
+        // a poster that is "playing": slow push and drift inside its frame, progress bar at the bottom
+        float cell = vCell;
+        float ph = fract(cell * 0.618) * 6.283;
+        vec2 uv = vCardUv;
+        float zoom = 0.93 - 0.04 * sin(uTime * 0.35 + ph);
+        vec2 drift = vec2(sin(uTime * 0.27 + ph), cos(uTime * 0.21 + ph * 1.3)) * 0.02;
+        vec2 suv = (uv - 0.5) * zoom + 0.5 + drift;
+        vec2 cellUv = (vec2(mod(cell, ${COLS}.0), floor(cell / ${COLS}.0)) + vec2(suv.x, 1.0 - suv.y)) / vec2(${COLS}.0, ${ROWS}.0);
+        cellUv.y = 1.0 - cellUv.y;
+        vec3 tex = texture2D(uAtlas, cellUv).rgb;
+        if (abs(cell - 56.0) < 0.5) tex = texture2D(uHiA, vec2(suv.x, 1.0 - suv.y)).rgb;
+        if (abs(cell - 38.0) < 0.5) tex = texture2D(uHiB, vec2(suv.x, 1.0 - suv.y)).rgb;
+        float inset = step(0.035, uv.x) * step(uv.x, 0.965) * step(0.03, uv.y) * step(uv.y, 0.97);
+        vec3 col = mix(vec3(0.07), tex, inset);
+        float bar = step(0.006, uv.y) * step(uv.y, 0.018) * step(0.06, uv.x) * step(uv.x, 0.94);
+        float prog = fract(uTime * 0.045 + fract(cell * 0.37));
+        col = mix(col, mix(vec3(0.35), vec3(0.95), step(uv.x, 0.06 + 0.88 * prog)), bar);
+        col = mix(col, col * uOrange * 1.6 + uOrange * 0.25, 0.55 * vGlow);
+        diffuseColor.rgb *= col;
+      } else {
+        diffuseColor.rgb *= vec3(0.12);
+      }`)
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      totalEmissiveRadiance += uOrange * vGlow * (vFront > 0.5 ? 0.22 : 0.35);`);
+};
+const cards = new THREE.InstancedMesh(cardGeo, cardMat, N);
+cards.castShadow = true; cards.receiveShadow = true;
+const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
+const cardFrame = (s, row = 1, out = 0.075) => {
+  const pos = new THREE.Vector3(s.x + s.nx * out, ROW_Y[row], s.z + s.nz * out);
+  const q = new THREE.Quaternion().setFromAxisAngle(up, Math.atan2(s.nx, s.nz));
+  return { pos, q };
+};
+slots.forEach((s, j) => [0, 1].forEach(row => { const i = j * 2 + row; const { pos, q } = cardFrame(s, row);
+  tmpM.compose(pos, q, i === HERO_I ? new THREE.Vector3(0.0001, 0.0001, 0.0001) : tmpS); cards.setMatrixAt(i, tmpM); }));
+scene.add(cards);
+
+/* ───────────── the hero card: hinged at its bottom edge ───────────── */
+const hero = cardFrame(Hc, 1);
+const heroN = new THREE.Vector3(Hc.nx, 0, Hc.nz);
+const hinge = new THREE.Group();
+hinge.position.copy(hero.pos).add(new THREE.Vector3(0, -CH / 2, 0)); hinge.quaternion.copy(hero.q); scene.add(hinge);
+const heroCard = new THREE.InstancedMesh(cardGeo.clone(), cardMat, 1);
+heroCard.geometry.setAttribute('aCell', new THREE.InstancedBufferAttribute(new Float32Array([38]), 1));
+heroCard.geometry.setAttribute('aWave', new THREE.InstancedBufferAttribute(new Float32Array([-99]), 1));
+heroCard.geometry.setAttribute('aKick', new THREE.InstancedBufferAttribute(new Float32Array([0, 0]), 2));
+heroCard.geometry.setAttribute('aTrace', new THREE.InstancedBufferAttribute(new Float32Array([-1]), 1));
+heroCard.setMatrixAt(0, new THREE.Matrix4().makeTranslation(0, CH / 2, 0));
+heroCard.castShadow = heroCard.receiveShadow = true; hinge.add(heroCard);
+// its back: the note behind the poster, printed
+const backCanvas = document.createElement('canvas'); backCanvas.width = 600; backCanvas.height = 800;
+const backTex = new THREE.CanvasTexture(backCanvas); backTex.colorSpace = THREE.SRGBColorSpace; backTex.anisotropy = 8;
+const backMat = new THREE.MeshPhysicalMaterial({ map: backTex, roughness: 0.85 });
+const back = new THREE.Mesh(new THREE.PlaneGeometry(CW - 0.04, CH - 0.04), backMat);
+const backGroup = new THREE.Group(); backGroup.position.set(0, CH / 2, -CD / 2 - 0.002); backGroup.rotation.set(0, Math.PI, Math.PI); hinge.add(backGroup);
+backGroup.add(back); back.receiveShadow = true;
+const NOTE = [['# Exiting Vim', true], ['Esc, then :wq', false], ['— vim.md', false]];
+let typeLines = [];
+
+/* ───────────── light that traces the O ───────────── */
+const oPath = new THREE.CatmullRomCurve3(oOuter.map(([x, z]) => new THREE.Vector3(x, WALL_H + 0.12, z)), true);
+const oTube = new THREE.Mesh(new THREE.TubeGeometry(oPath, 720, 0.9, 8, true),
+  new THREE.MeshPhysicalMaterial({ color: ORANGE, emissive: ORANGE, emissiveIntensity: 1.4, roughness: 0.4 }));
+scene.add(oTube);
+// the trace starts at the bottom of the O, like the card wave
+const oStart = (() => { let k = 0, b = -1e9; oOuter.forEach(([x, z], i) => { if (z > b) { b = z; k = i; } }); return k / oOuter.length; })();
+
+/* ───────────── the address, inlaid in the floor ───────────── */
+let urlMesh = null;
+
+/* ───────────── post: depth of field only where a shot needs it ───────────── */
+const rt = new THREE.WebGLRenderTarget(W * renderer.getPixelRatio(), H * renderer.getPixelRatio(), { samples: 4, type: THREE.HalfFloatType });
+const composer = new EffectComposer(renderer, rt);
+composer.addPass(new RenderPass(scene, camera));
+const bokeh = new BokehPass(scene, camera, { focus: 1, aperture: 0.004, maxblur: 0.012 });
+composer.addPass(bokeh);
+composer.addPass(new OutputPass());
+
+/* ───────────── shots: one named move each, eased in and out ───────────── */
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const mN = v3(M.nx, 0, M.nz), mT = v3(M.nz, 0, -M.nx);           // card normal and tangent (to the card's right)
+const mC = cardFrame(M, 1).pos;
+const hN = heroN, hT = v3(Hc.nz, 0, -Hc.nx);
+const PHI = THREE.MathUtils.degToRad(104);
+const heroCenterAt = phi => hinge.position.clone().add(v3(0, Math.cos(phi) * CH / 2, 0)).add(hN.clone().multiplyScalar(Math.sin(phi) * CH / 2));
+const heroBackN = phi => v3(0, Math.sin(phi), 0).add(hN.clone().multiplyScalar(-Math.cos(phi)));
+const HB = heroCenterAt(PHI), HBN = heroBackN(PHI);
+const WM = v3((lettersBox.min.x + lettersBox.max.x) / 2, 0, 9);
+const shots = [
+  // 1 rack focus: macro on the card's edge, focus pulls from the edge to the playing poster
+  { name: 'rack focus', t0: 0.0, t1: 3.3,
+    p0: mC.clone().add(mT.clone().multiplyScalar(-0.95)).add(mN.clone().multiplyScalar(0.34)).add(v3(0, 0.12, 0)),
+    p1: mC.clone().add(mT.clone().multiplyScalar(-0.78)).add(mN.clone().multiplyScalar(0.5)).add(v3(0, 0.08, 0)),
+    l0: mC.clone().add(mT.clone().multiplyScalar(-0.56)).add(v3(0, 0.05, 0)), l1: mC.clone().add(mT.clone().multiplyScalar(-0.1)),
+    fov: [32, 32], dof: [0.42, 0.95] },
+  // 2 dolly back: one of hundreds
+  { name: 'dolly', t0: 3.3, t1: 6.6, p1: mC.clone().add(mN.clone().multiplyScalar(24)).add(mT.clone().multiplyScalar(-3.5)).add(v3(0, -0.9, 0)),
+    l1: mC.clone().add(mT.clone().multiplyScalar(-1.6)).add(v3(0, -0.8, 0)), fov: [32, 44], dof: [0.95, null] },
+  // 3 crane up and over the wall: corridors behind it
+  { name: 'crane', t0: 6.6, t1: 10.0, p1: Hc && v3(Hc.x, 0, Hc.z).add(hN.clone().multiplyScalar(11.5)).add(v3(0, 9.5, 0)),
+    l1: v3(Hc.x, 2.2, Hc.z), fov: [40, 42], craneLift: 13.5 },
+  // 4 push-in: the card swings out, its note lifts off as type
+  { name: 'push-in', t0: 10.0, t1: 13.3, p1: HB.clone().add(HBN.clone().multiplyScalar(2.3)).add(hN.clone().multiplyScalar(0.55)),
+    l1: HB.clone().add(HBN.clone().multiplyScalar(0.35)), fov: [42, 38], dof: [null, 2.25] },
+  // 5 pull back and up: the corridors resolve into the wordmark
+  { name: 'pull back', t0: 13.3, t1: 16.6, p1: WM.clone().add(v3(0, 468, 0.01)), l1: WM.clone(), fov: [38, 32], log: true },
+  // 6 settle on the wordmark and the address
+  { name: 'settle', t0: 16.6, t1: 20.0, p1: WM.clone().add(v3(0, 452, 0.01)), l1: WM.clone(), fov: [32, 32] },
+];
+shots.forEach((s, i) => { if (i) { s.p0 = shots[i - 1].p1; s.l0 = shots[i - 1].l1; } });
+
+const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3(), lookM = new THREE.Matrix4();
+function cameraAt(t) {
+  const s = shots.find(s => t < s.t1) || shots.at(-1);
+  const x = clamp((t - s.t0) / (s.t1 - s.t0));
+  const e = s.name === 'pull back' ? expoInOut(x) * 0.55 + smoother(x) * 0.45 : smoother(x);
+  let pos;
+  if (s.log) {          // pull back: distance grows exponentially, so the move feels constant
+    const d0 = s.p0.distanceTo(s.l0), d1 = s.p1.distanceTo(s.l1);
+    const target = tmpA.lerpVectors(s.l0, s.l1, smoother(x));
+    const dir = tmpB.copy(s.p0).sub(s.l0).normalize().lerp(s.p1.clone().sub(s.l1).normalize(), smoother(Math.pow(x, 0.7))).normalize();
+    pos = target.clone().add(dir.multiplyScalar(d0 * Math.pow(d1 / d0, e)));
+  } else if (s.craneLift) {  // crane: rise first, then travel over the wall, then settle down onto the shot
+    pos = new THREE.Vector3().lerpVectors(s.p0, s.p1, smoother((x - 0.18) / 0.82));
+    pos.y = THREE.MathUtils.lerp(s.p0.y, s.p1.y, smoother(x)) + (s.craneLift - s.p1.y) * Math.sin(Math.PI * smoother(x)) * 0.85;
+  } else pos = new THREE.Vector3().lerpVectors(s.p0, s.p1, e);
+  const look = new THREE.Vector3().lerpVectors(s.l0, s.l1, s.name === 'crane' ? smoother((x - 0.1) / 0.9) : e);
+  const fov = THREE.MathUtils.lerp(s.fov[0], s.fov[1], e);
+  // up vector: world up, blending to "north is up" as the camera looks straight down
+  const dirDown = clamp((look.clone().sub(pos).normalize().y * -1 - 0.9) / 0.1);
+  const upv = v3(0, 1, 0).lerp(v3(0, 0, -1), smoother(dirDown)).normalize();
+  let focus = null;
+  if (s.dof) { const a = s.dof[0], b = s.dof[1];
+    if (a !== null && b !== null) focus = THREE.MathUtils.lerp(a, b, smoother((x - 0.25) / 0.5));
+    else if (a !== null) focus = a + (pos.distanceTo(look) - a) * smoother(x * 3);
+    else focus = pos.distanceTo(look); }
+  return { pos, look, fov, upv, focus, shot: s, x };
+}
+
+/* ───────────── seek(t): everything is a function of t ───────────── */
+window.seek = function (t) {
+  t = clamp(t, 0, DURATION);
+  uniforms.uTime.value = t;
+  const c = cameraAt(t);
+  camera.position.copy(c.pos); camera.up.copy(c.upv); camera.lookAt(c.look);
+  camera.fov = c.fov;
+  // tight near/far for depth precision: scale with how far we are from what we look at
+  const dist = c.pos.distanceTo(c.look);
+  camera.near = clamp(dist * 0.02, 0.02, 40); camera.far = clamp(dist * 3.2 + 60, 60, 900);
+  camera.updateProjectionMatrix();
+  scene.fog.near = Math.max(18, dist * 1.4); scene.fog.far = Math.max(140, dist * 2.6);
+  if (c.shot.name === 'pull back' || c.shot.name === 'settle') { scene.fog.near = dist * 2.2; scene.fog.far = dist * 5; }
+
+  // shadow frustum follows the subject, texel size drives the bias (no acne, no peter-panning)
+  const span = clamp(dist * 1.6, 12, 520);
+  key.position.copy(c.look).add(SUN.clone().multiplyScalar(span * 1.2));
+  key.target.position.copy(c.look);
+  const sc = key.shadow.camera; sc.left = -span; sc.right = span; sc.top = span; sc.bottom = -span;
+  sc.near = 0.1; sc.far = span * 3; sc.updateProjectionMatrix();
+  const texel = (2 * span) / 4096;
+  key.shadow.bias = -0.0002; key.shadow.normalBias = texel * 1.6;
+  rim.position.copy(c.look).add(RIM.clone().multiplyScalar(50)); rim.target.position.copy(c.look);
+
+  // hero card: unhinges and swings out with weight (under-damped, settles)
+  const sw = spring(t - 10.35, 6.2, 0.5);
+  const phi = PHI * sw;
+  hinge.quaternion.copy(hero.q).multiply(new THREE.Quaternion().setFromAxisAngle(v3(1, 0, 0), phi));
+  // the note lifts off the back as type, line by line
+  typeLines.forEach((L, i) => {
+    const k = spring(t - (11.35 + i * 0.42), 8.5, 0.62);
+    L.mesh.position.copy(L.rest).add(v3(0, 0, 0.02 + k * (0.22 + 0.16 * (2 - i))));
+    L.mesh.scale.setScalar(Math.max(0.001, clamp(k * 3)));
+    L.printed.style = k;
+  });
+  drawBack(typeLines.map(L => clamp(1 - L.printed.style * 1.5)));
+
+  // O trace: a lit stroke drawn around the letter
+  const tr = clamp((t - TRACE_T0) / TRACE_DUR);
+  const idxCount = oTube.geometry.index.count;
+  const ring = Math.floor(smoother(tr) * idxCount / 6) * 6;
+  oTube.geometry.setDrawRange(0, ring);
+  oTube.visible = ring > 0;
+  { const k = spring(t - (TRACE_T0 + TRACE_DUR - 0.2), 5, 0.95); oCapMat.color.set(0xfbfaf8).lerp(ORANGE, 0.85 * k); oCapMat.emissive.copy(ORANGE).multiplyScalar(0.35 * k); }
+  // the address rises out of the floor once we are above
+  if (urlMesh) { const k = spring(t - 16.75, 5.5, 0.8); urlMesh.scale.set(1, Math.max(0.001, k), 1); urlMesh.visible = k > 0.002; }
+
+  bokeh.enabled = c.focus !== null;
+  if (c.focus !== null) { bokeh.uniforms.focus.value = c.focus; bokeh.uniforms.aperture.value = c.shot.name === 'rack focus' ? 0.006 : 0.0025; }
+  composer.render();
+};
+
+/* ───────────── back of the hero card: printed note ───────────── */
+let lastBack = '';
+function drawBack(alpha) {
+  const sig = alpha.map(a => a.toFixed(2)).join();
+  if (sig === lastBack) return; lastBack = sig;
+  const g = backCanvas.getContext('2d');
+  g.fillStyle = '#F7F5F1'; g.fillRect(0, 0, 600, 800);
+  g.fillStyle = '#0E0E0E'; g.font = '700 26px GeistEmbed'; g.globalAlpha = 0.45; g.fillText('KNOWLEDGE BASE', 48, 72); g.globalAlpha = 1;
+  g.fillRect(48, 96, 504, 3);
+  NOTE.forEach(([txt, head], i) => { g.globalAlpha = alpha[i] ?? 1; g.fillStyle = head ? '#FF5A1F' : '#0E0E0E';
+    g.font = `700 ${head ? 64 : 46}px GeistEmbed`; g.fillText(txt, 48, 220 + i * 110); });
+  g.globalAlpha = 1; g.fillStyle = '#8C8984'; g.font = '700 22px GeistEmbed'; g.fillText('282 notes · one wordmark', 48, 740);
+  backTex.needsUpdate = true;
+}
+
+/* ───────────── async setup: atlas + font, then ready ───────────── */
+async function setup() {
+  const img = new Image(); img.src = ATLAS; await img.decode();
+  const tex = new THREE.Texture(img); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.needsUpdate = true;
+  uniforms.uAtlas.value = tex;
+  for (const [u, src] of [['uHiA', HI_A], ['uHiB', HI_B]]) { const im = new Image(); im.src = src; await im.decode();
+    const tx = new THREE.Texture(im); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = renderer.capabilities.getMaxAnisotropy(); tx.flipY = false; tx.needsUpdate = true; uniforms[u].value = tx; }
+
+  const bin = Uint8Array.from(atob(FONT_B64), ch => ch.charCodeAt(0)).buffer;
+  const font = new Font(new TTFLoader().parse(bin));
+  await document.fonts.load('700 40px GeistEmbed');
+  // 3D type for each printed line, placed on the back face (hinge space: back faces -z)
+  const black = new THREE.MeshPhysicalMaterial({ color: 0x111111, roughness: 0.35, clearcoat: 0.6 });
+  const orange = new THREE.MeshPhysicalMaterial({ color: ORANGE, roughness: 0.4, clearcoat: 0.6 });
+  typeLines = NOTE.map(([txt, head], i) => {
+    const size = head ? 0.115 : 0.083;
+    const geo = new TextGeometry(txt, { font, size, height: 0.035, curveSegments: 6, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.003, bevelSegments: 2 });
+    geo.computeBoundingBox();
+    const mesh = new THREE.Mesh(geo, head ? orange : black);
+    mesh.castShadow = true;
+    // canvas line i baseline at y=220+110i of 800 px; x=48 of 600 px. Back face is mirrored (rotated PI about y).
+    const u = 48 / 600, v = (220 + i * 110) / 800;
+    const lx = (u - 0.5) * (CW - 0.04), ly = (0.5 - v) * (CH - 0.04);
+    const rest = v3(lx, ly, 0.002);
+    mesh.position.copy(rest);
+    backGroup.add(mesh);
+    return { mesh, rest, printed: { style: 0 } };
+  });
+  // the address, inlaid in the floor under the wordmark
+  const urlGeo = new TextGeometry('github.com/hachemnaili07-alt/Knowledge-Base', { font, size: 7.2, height: 0.5, curveSegments: 4 });
+  urlGeo.computeBoundingBox(); const bb = urlGeo.boundingBox;
+  urlGeo.translate(-(bb.max.x + bb.min.x) / 2, 0, 0); urlGeo.rotateX(-Math.PI / 2);
+  urlMesh = new THREE.Mesh(urlGeo, new THREE.MeshPhysicalMaterial({ color: 0x141414, roughness: 0.5, clearcoat: 0.4 }));
+  urlMesh.position.set(WM.x, 0.01, lettersBox.max.z + 22); urlMesh.castShadow = urlMesh.receiveShadow = true;
+  scene.add(urlMesh);
+  // compile everything once so the first captured frame is not a cold frame
+  renderer.compile(scene, camera);
+  window.ready = true;
+}
+window.ready = false;
+setup().then(() => {
+  if (params.has('t')) { seek(parseFloat(params.get('t'))); return; }
+  if (RENDER) { seek(0); return; }
+  const t0 = performance.now();
+  const loop = () => { seek(((performance.now() - t0) / 1000) % DURATION); requestAnimationFrame(loop); };
+  loop();
+});
+addEventListener('resize', () => { if (RENDER) return; renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+</script>
+</body>
+</html>
