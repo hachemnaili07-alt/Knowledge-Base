@@ -93,8 +93,8 @@ NEUTRAL = {
 POSES = {
     "neutral": {},
     "arms_crossed": {
-        "shoulder_L": (-25, -14, 30), "elbow_L": (-105, 0, 0), "wrist_L": (0, 0, 0),
-        "shoulder_R": (-22, 14, -30), "elbow_R": (-100, 0, 0), "wrist_R": (0, 0, 0),
+        "shoulder_L": (-8, -6, 38), "elbow_L": (-88, 0, 0), "wrist_L": (0, 0, 0),
+        "shoulder_R": (-8, 6, -38), "elbow_R": (-82, 0, 0), "wrist_R": (0, 0, 0),
     },
     "hold_cup_R": {"shoulder_R": (-15, 6, 0), "elbow_R": (-80, 0, 0), "wrist_R": (0, 0, 0)},
     "phone_R": {"shoulder_R": (-25, 8, -10), "elbow_R": (-95, 0, -20), "wrist_R": (10, 0, 0)},
@@ -199,13 +199,14 @@ def walk(char, f0, f1, p0, p1, stride=0.62, arms=True):
 def look(char, f, target, amount=1.0, extra_pitch=0.0, tilt=0.0):
     """Oriente la tête (yaw / pitch) vers un point du monde."""
     x, y, yaw = root_at(char, f)
-    head_z = (char.spec["height"] - char.R)
+    head_z = getattr(char, "head_z", char.spec["height"] - char.R)
     d = Vector(target) - Vector((x, y, head_z))
     world_yaw = math.degrees(math.atan2(d.x, -d.y))
     rel = (world_yaw - yaw + 180) % 360 - 180
     rel = max(-75, min(75, rel)) * amount
     horiz = math.hypot(d.x, d.y)
-    pitch = math.degrees(math.atan2(d.z, max(0.05, horiz))) * amount
+    # rotation +X = tête qui s'incline vers le bas : on inverse (pitch>0 = regarder en haut)
+    pitch = -math.degrees(math.atan2(d.z, max(0.05, horiz))) * amount
     # partage rotation cou / tête
     key_rot(char.j["neck"], f, (pitch * 0.3, 0, rel * 0.35))
     key_rot(char.j["head"], f, (pitch * 0.7 + extra_pitch, tilt, rel * 0.65))
@@ -224,6 +225,11 @@ def expr(char, f, smile=0.25, sad=0.0, brow_up=0.0, brow_angry=0.0, mouth_open=N
     key_shape(char, "sad", f, sad)
     if mouth_open is not None:
         key_shape(char, "open", f, mouth_open)
+    if getattr(char, "is_human", False):
+        key_shape(char, "brow_up", f, max(-0.3, min(1.0, brow_up)))
+        key_shape(char, "brow_angry", f, max(0.0, brow_angry))
+        key_shape(char, "brow_sad", f, max(0.0, -brow_angry))
+        return
     R = char.R
     for side in "LR":
         br = char.j["brow_" + side]
@@ -258,6 +264,13 @@ def talk(char, f0, envelope, gain=1.0, nod=True, seed=0):
 def blinks(char, f0, f1, seed=0):
     rnd = random.Random(seed)
     f = f0 + rnd.randint(10, 50)
+    if getattr(char, "is_human", False):
+        while f < f1:
+            key_shape(char, "blink", f - 1, 0.0)
+            key_shape(char, "blink", f + 1, 1.0)
+            key_shape(char, "blink", f + 3, 0.0)
+            f += rnd.randint(55, 120)
+        return
     while f < f1:
         for e in char.eyes:
             key_scale(e, f - 1, (1, 1, 1))
@@ -326,4 +339,4 @@ def look_to(char, f0, f1, target=None, **kw):
 
 def head_pos(char, f, dz=0.0):
     x, y, _ = root_at(char, f)
-    return (x, y, char.spec["height"] - char.R + dz)
+    return (x, y, getattr(char, "head_z", char.spec["height"] - char.R) + dz)

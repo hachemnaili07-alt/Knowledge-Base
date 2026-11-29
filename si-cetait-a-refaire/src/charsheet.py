@@ -12,7 +12,9 @@ import bpy  # noqa: E402
 
 import config  # noqa: E402
 import scenekit as K  # noqa: E402
-from characters import Character, material, ellipsoid  # noqa: E402
+from characters import material, ellipsoid  # noqa: E402
+from human import Human as Character  # noqa: E402
+import anim as A  # noqa: E402
 from bible import CHARACTERS  # noqa: E402
 
 OUTDIR = config.ROOT / "bible"
@@ -30,6 +32,7 @@ def studio(sc):
 def main():
     sc = K.reset()
     K.setup_render(sc, 1, OUTDIR, dict(res=(1600, 900), samples=48))
+    sc.cycles.transparent_max_bounces = 24
     sc.render.use_overwrite = True
     sc.render.use_placeholder = False
     studio(sc)
@@ -39,6 +42,8 @@ def main():
     for x, k in zip(xs, ["yanis", "adam", "fille", "lina", "ines"]):
         c = Character(k)
         c.j["root"].location = (x, 0, 0)
+        A.pose(c, 1, "neutral")
+        A.expr(c, 1, smile=0.3)
         chars[k] = c
     # Planche de groupe
     cam, tgt = K.camera("cam_group", (0, -7.0, 1.25), (0, 0, 0.95), lens=40)
@@ -58,13 +63,13 @@ def main():
             d = 2.4 * h / 1.8 + 0.6
             cam.location = (x + d * math.sin(a), -d * math.cos(a), h * 0.62)
             tgt.location = (x, 0, h * 0.55)
+            cam.data.lens = 40
             sc.render.filepath = str(OUTDIR / f"{k}_{view}.png")
             bpy.ops.render.render(write_still=True)
         # Gros plan visage
-        hz = c.j["head_c"].matrix_world.translation.z if False else None
-        bpy.context.view_layer.update()
-        hz = c.j["head_c"].matrix_world.translation.z
-        cam.location = (x + 0.35, -0.9, hz + 0.05)
+        hz = c.head_z
+        cam.location = (x + 0.25, -0.85, hz + 0.02)
+        cam.data.lens = 70
         tgt.location = (x, 0, hz)
         sc.render.filepath = str(OUTDIR / f"{k}_visage.png")
         bpy.ops.render.render(write_still=True)

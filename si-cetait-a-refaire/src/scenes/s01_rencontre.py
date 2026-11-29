@@ -25,11 +25,14 @@ import anim as A
 import scenekit as K
 from audio import tts
 from characters import Character, capsule, ellipsoid, material
+from human import Human
+from mathutils import Euler, Matrix, Vector
 from config import FPS, sec
 from sets import cafe
 from sets.cafe import box, cylinder, emission_mat
 
 SCENE_ID = "s01"
+HUMANS = True  # False : personnages stylisés (première version)
 TITLE = "Scène 1 – La rencontre"
 
 
@@ -65,7 +68,8 @@ def build(sc):
     K.light("AREA", "face_key_lina", (1.6, 1.1, 2.3), 70, "#FFE7CF", 1.2, (0.8, 2.15, 1.5))
     K.light("AREA", "face_key_adam", (0.1, 2.7, 2.3), 70, "#FFE7CF", 1.2, (0.85, 1.7, 1.6))
     K.light("AREA", "counter_key", (0.4, 3.6, 2.5), 60, "#FFE0C0", 1.5, (0.4, 2.3, 1.4))
-    adam, lina, yanis, ines = (Character(k) for k in ("adam", "lina", "yanis", "ines"))
+    Kind = Human if HUMANS else Character
+    adam, lina, yanis, ines = (Kind(k) for k in ("adam", "lina", "yanis", "ines"))
     cast = [adam, lina, yanis, ines]
 
     events, subs = [], []
@@ -103,22 +107,20 @@ def build(sc):
     adam.cur_pose = ("hand_on_table", None)
 
     # Accessoires
-    cup = make_cup("lina_cup", lina.j["wrist_R"], ceramic, choco)
-    cup.location = (0.0, -0.075, -0.07)
-    cup.rotation_euler = (math.radians(95), 0, 0)
+    # (rattachés aux mains / au torse en fin de construction, voir attach())
+    cup = make_cup("lina_cup", None, ceramic, choco)
     A.key_scale(cup, 1, (0, 0, 0))
-    stain = ellipsoid("adam_stain", (0.075, 0.016, 0.095), material("#3E2013", 0.2, coat=0.9),
-                      adam.j["spine"], (0.025, -0.112, 0.31 * adam.s))
-    stain2 = ellipsoid("adam_stain2", (0.03, 0.014, 0.06), material("#3E2013", 0.2, coat=0.9),
-                       adam.j["spine"], (0.07, -0.108, 0.19 * adam.s))
-    for s_ in (stain, stain2):
-        A.key_scale(s_, 1, (0, 0, 0))
-    ph_a = make_phone("adam_phone", adam.j["wrist_R"], "#1C1C1C")
-    ph_l = make_phone("lina_phone", lina.j["wrist_R"], "#D9A5B3")
+    A.key_rot(cup, 1, (0, 0, 0))
+    stain_m = material("#3E2013", 0.2, coat=0.9)
+    stain = ellipsoid("adam_stain", (0.07, 0.012, 0.09), stain_m, None)
+    stain2 = ellipsoid("adam_stain2", (0.028, 0.011, 0.055), stain_m, None, (0.05, 0.002, -0.1))
+    stain2.parent = stain
+    A.key_scale(stain, 1, (0, 0, 0))
+    ph_a = make_phone("adam_phone", None, "#1C1C1C")
+    ph_l = make_phone("lina_phone", None, "#D9A5B3")
     for ph in (ph_a, ph_l):
-        ph.location = (0.0, -0.06, -0.08)
-        ph.rotation_euler = (math.radians(90), 0, 0)
         A.key_scale(ph, 1, (0, 0, 0))
+    attach_jobs = []
 
     # ------------------------------------------------------------------
     # P1 – Plan large (0 -> 6 s)
@@ -210,32 +212,13 @@ def build(sc):
     tc = 15.55  # impact
     sfx("splash", tc, 0.9)
     # la tasse bascule vers Adam
-    A.key_rot(cup, sec(tc - 0.1), (95, 0, 0))
-    A.key_rot(cup, sec(tc + 0.12), (95 + 55, 0, 0))
-    A.key_rot(cup, sec(tc + 0.6), (95, 0, 0))
-    # éclaboussures
-    sc.frame_set(sec(tc))
-    p_cup = cup.matrix_world.translation.copy()
-    p_chest = (adam.j["spine"].matrix_world @ stain.location).copy()
+    A.key_rot(cup, sec(tc - 0.1), (0, 0, 0))
+    A.key_rot(cup, sec(tc + 0.12), (55, 0, 0))
+    A.key_rot(cup, sec(tc + 0.6), (0, 0, 0))
+    drop_job = dict(tc=tc)
     drops = []
-    import random as _r
-    rnd = _r.Random(4)
-    for i in range(9):
-        d = ellipsoid(f"drop{i}", (0.018,) * 3, choco, None, p_cup, seg=(8, 6))
-        A.key_scale(d, sec(tc) - 1, (0, 0, 0))
-        A.key_loc(d, sec(tc), tuple(p_cup))
-        A.key_scale(d, sec(tc), (1, 1, 1))
-        mid = [(a + b) / 2 for a, b in zip(p_cup, p_chest)]
-        mid = (mid[0] + rnd.uniform(-0.08, 0.08), mid[1] + rnd.uniform(-0.05, 0.05), mid[2] + rnd.uniform(0.05, 0.15))
-        A.key_loc(d, sec(tc) + 3, mid)
-        end = (p_chest[0] + rnd.uniform(-0.06, 0.06), p_chest[1] + 0.02, p_chest[2] + rnd.uniform(-0.1, 0.05))
-        A.key_loc(d, sec(tc) + 6, end)
-        A.key_scale(d, sec(tc) + 5, (1, 1, 1))
-        A.key_scale(d, sec(tc) + 7, (0, 0, 0))
-        drops.append(d)
-    for s_ in (stain, stain2):
-        A.key_scale(s_, sec(tc) + 4, (0, 0, 0))
-        A.key_scale(s_, sec(tc) + 7, (1, 1, 1))
+    A.key_scale(stain, sec(tc) + 4, (0, 0, 0))
+    A.key_scale(stain, sec(tc) + 7, (1, 1, 1))
     # réactions
     A.look_to(adam, sec(14.9), sec(15.3), A.head_pos(lina, sec(15.3)), amount=0.8)
     A.expr_to(adam, sec(tc), sec(tc + 0.2), smile=0.0, brow_up=0.9, mouth_open=0.6)
@@ -245,7 +228,7 @@ def build(sc):
     A.place(adam, sec(tc + 0.1), P_adam1, adam.track[-1][3])
     A.place(adam, sec(tc + 0.5), P_adam2, yaw_a)
     A.pose_to(adam, sec(tc + 0.1), sec(tc + 0.5), "look_down_jacket")
-    A.look_to(adam, sec(tc + 0.2), sec(tc + 0.6), None, pitch=-28)
+    A.look_to(adam, sec(tc + 0.2), sec(tc + 0.6), None, pitch=28)
     A.expr_to(adam, sec(tc + 0.6), sec(tc + 0.9), smile=0.0, brow_up=0.4, mouth_open=0.0)
     A.expr_to(lina, sec(tc + 0.6), sec(tc + 0.9), smile=0.0, sad=0.6, brow_up=0.6, brow_angry=-0.6,
               mouth_open=0.0)
@@ -266,7 +249,7 @@ def build(sc):
     # ------------------------------------------------------------------
     hl = A.head_pos(lina, sec(17))
     ha = A.head_pos(adam, sec(17))
-    camL, tL = K.camera("CU_lina", (1.85, 0.95, 1.62), hl, lens=58, dof="target", fstop=2.0)
+    camL, tL = K.camera("CU_lina", (1.75, 0.95, 1.53), hl, lens=62, dof="target", fstop=2.0)
     camAd, tAd = K.camera("CU_adam", (1.47, 2.85, 1.58), ha, lens=55, dof="target", fstop=2.0)
     tL.location = (hl[0], hl[1], hl[2] - 0.02)
     tAd.location = (ha[0], ha[1], ha[2] - 0.02)
@@ -324,8 +307,8 @@ def build(sc):
     for ph, dt in ((ph_a, 0.25), (ph_l, 0.45)):
         A.key_scale(ph, sec(tp + dt), (0, 0, 0))
         A.key_scale(ph, sec(tp + dt + 0.1), (1, 1, 1))
-    A.look_to(adam, sec(tp + 0.3), sec(tp + 0.7), None, pitch=-25)
-    A.look_to(lina, sec(tp + 0.5), sec(tp + 0.9), None, pitch=-25)
+    A.look_to(adam, sec(tp + 0.3), sec(tp + 0.7), None, pitch=25)
+    A.look_to(lina, sec(tp + 0.5), sec(tp + 0.9), None, pitch=25)
     sfx("phone_ding", tp + 1.6, 0.7)
     A.look_to(adam, sec(tp + 1.9), sec(tp + 2.3), A.head_pos(lina, sec(tp)), amount=1.0)
     A.look_to(lina, sec(tp + 2.0), sec(tp + 2.4), A.head_pos(adam, sec(tp)), amount=1.0)
@@ -362,6 +345,64 @@ def build(sc):
     A.walk(ines, sec(t11 + 1.0), sec(t11 + 3.5), P_ines_c, (1.75, 0.95))
     A.look_to(yanis, sec(t11 + 1.0), sec(t11 + 1.5), A.head_pos(ines, sec(t11 + 3)), amount=0.8)
     A.expr_to(yanis, sec(t11 + 1.5), sec(t11 + 2.0), smile=0.7)
+
+    # ------------------------------------------------------------------
+    # Accessoires : rattachement aux os, évalué sur la pose réelle
+    # ------------------------------------------------------------------
+    def socket_of(char, joint):
+        return char.socket(joint) if HUMANS else char.j[joint]
+
+    def hand_point(char, f):
+        sc.frame_set(f)
+        if HUMANS:
+            pb = char.arm.pose.bones["wrist.R"]
+            return char.arm.matrix_world @ pb.tail
+        return char.j["wrist_R"].matrix_world.translation.copy()
+
+    def attach(obj, char, joint, f, loc, rot):
+        sock = socket_of(char, joint)
+        sc.frame_set(f)
+        desired = Matrix.Translation(loc) @ Euler([math.radians(a) for a in rot]).to_matrix().to_4x4()
+        obj.parent = sock
+        obj.matrix_parent_inverse = sock.matrix_world.inverted() @ desired
+
+    f_hold = sec(13.2)
+    g = hand_point(lina, f_hold)
+    attach(cup, lina, "wrist_R", f_hold, g - Vector((0, 0, 0.06)), (0, 0, A.root_at(lina, f_hold)[2]))
+    for ph, char, dt in ((ph_a, adam, 0.9), (ph_l, lina, 1.1)):
+        f = sec(tp + dt)
+        g = hand_point(char, f)
+        attach(ph, char, "wrist_R", f, g + Vector((0, 0, 0.04)), (-20, 0, A.root_at(char, f)[2] + 180))
+    # tache : sur le torse d'Adam, face à l'avant
+    f_st = sec(tc + 0.3)
+    sc.frame_set(f_st)
+    yaw = A.root_at(adam, f_st)[2]
+    fwd = Vector((math.sin(math.radians(yaw)), -math.cos(math.radians(yaw)), 0))
+    if HUMANS:
+        chest = adam.arm.matrix_world @ adam.arm.pose.bones["spine02"].tail
+        p_chest = chest + fwd * 0.13 - Vector((0, 0, 0.02))
+    else:
+        p_chest = adam.j["spine"].matrix_world @ Vector((0.025, -0.12, 0.31 * adam.s))
+    attach(stain, adam, "spine", f_st, p_chest, (0, 0, yaw))
+    # éclaboussures (de la tasse vers la tache)
+    sc.frame_set(sec(tc))
+    p_cup = cup.matrix_world.translation.copy() + Vector((0, 0, 0.08))
+    import random as _r
+    rnd = _r.Random(4)
+    for i in range(9):
+        d = ellipsoid(f"drop{i}", (0.018,) * 3, choco, None, p_cup, seg=(8, 6))
+        A.key_scale(d, sec(tc) - 1, (0, 0, 0))
+        A.key_loc(d, sec(tc), tuple(p_cup))
+        A.key_scale(d, sec(tc), (1, 1, 1))
+        mid = [(a + b) / 2 for a, b in zip(p_cup, p_chest)]
+        mid = (mid[0] + rnd.uniform(-0.08, 0.08), mid[1] + rnd.uniform(-0.05, 0.05), mid[2] + rnd.uniform(0.05, 0.15))
+        A.key_loc(d, sec(tc) + 3, mid)
+        hit = (p_chest[0] + rnd.uniform(-0.05, 0.05), p_chest[1] + rnd.uniform(-0.02, 0.02),
+               p_chest[2] + rnd.uniform(-0.08, 0.04))
+        A.key_loc(d, sec(tc) + 6, hit)
+        A.key_scale(d, sec(tc) + 5, (1, 1, 1))
+        A.key_scale(d, sec(tc) + 7, (0, 0, 0))
+        drops.append(d)
 
     # Vie : clignements, respiration
     nf = sec(end)

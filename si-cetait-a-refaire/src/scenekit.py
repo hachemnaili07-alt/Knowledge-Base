@@ -37,6 +37,7 @@ def setup_render(sc, frame_end, out_dir, preset=None):
     sc.cycles.diffuse_bounces = 2
     sc.cycles.glossy_bounces = 2
     sc.cycles.transmission_bounces = 2
+    sc.cycles.transparent_max_bounces = 16
     sc.cycles.caustics_reflective = False
     sc.cycles.caustics_refractive = False
     sc.cycles.blur_glossy = 1.0
