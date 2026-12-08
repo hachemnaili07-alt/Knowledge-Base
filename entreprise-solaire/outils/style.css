@@ -1,0 +1,18 @@
+@page { size: A4; margin: 18mm 16mm; }
+body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 10.5pt; line-height: 1.5; color: #222; }
+header#title-block-header { background: linear-gradient(135deg, #E8760A, #F5B400); color: #fff; padding: 40px 30px; border-radius: 10px; margin-bottom: 28px; }
+header h1.title { font-size: 26pt; margin: 0 0 10px; color: #fff; border: none; }
+header p.subtitle { font-size: 13pt; margin: 0; opacity: .95; }
+h1 { color: #E8760A; font-size: 17pt; border-bottom: 2px solid #F5B400; padding-bottom: 4px; margin-top: 26px; page-break-after: avoid; }
+h2 { color: #333; font-size: 13pt; page-break-after: avoid; }
+table { border-collapse: collapse; width: 100%; margin: 10px 0 16px; font-size: 9.5pt; page-break-inside: avoid; }
+th { background: #E8760A; color: #fff; text-align: left; padding: 6px 8px; }
+td { border-bottom: 1px solid #e3e3e3; padding: 6px 8px; }
+tr:nth-child(even) td { background: #fafafa; }
+blockquote { background: #FFF4D6; border-left: 4px solid #E8760A; margin: 14px 0; padding: 10px 14px; border-radius: 4px; }
+blockquote p { margin: 4px 0; }
+hr { border: none; border-top: 1px dashed #ddd; margin: 22px 0; }
+ul.task-list { list-style: none; padding-left: 4px; }
+ul.task-list li { margin: 8px 0; }
+input[type=checkbox] { transform: scale(1.4); margin-right: 8px; }
+code { background: #f3f3f3; padding: 1px 4px; border-radius: 3px; }
