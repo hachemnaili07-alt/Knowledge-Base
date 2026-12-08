@@ -138,7 +138,7 @@ RGE : vérifie en 30 secondes ☀️ Checklist anti-arnaque gratuite : lien en b
 **jour-18.mp4**
 
 ```
-L'erreur à 5 000 € que font 1 propriétaire sur 2 ☀️ Checklist anti-arnaque gratuite : lien en bio 👆
+L’erreur à 5 000 € que font beaucoup de propriétaires ☀️ Checklist anti-arnaque gratuite : lien en bio 👆
 #panneauxsolaires #photovoltaique #autoconsommation #economiesenergie #solaire2026
 ```
 
@@ -222,6 +222,6 @@ Le solaire n'est pas rentable pour tout le monde ☀️ Checklist anti-arnaque g
 **jour-30.mp4**
 
 ```
-Résumé : panneaux solaires en 2026 en 30 secondes ☀️ Checklist anti-arnaque gratuite : lien en bio 👆
+Résumé : panneaux solaires en 2026 en 15 secondes ☀️ Checklist anti-arnaque gratuite : lien en bio 👆
 #panneauxsolaires #photovoltaique #autoconsommation #economiesenergie #solaire2026
 ```

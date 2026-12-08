@@ -28,7 +28,7 @@ Chaque ligne du tableau = une vidéo : **le texte d'accroche (0–2 s)**, puis *
 | 15 | « J'ai calculé la rentabilité sur 25 ans » | Usure 0,5 %/an / Électricité +3 %/an / Onduleur à changer vers 12 ans | « Le simulateur est en bio » |
 | 16 | « Locataire ? Tu peux quand même faire du solaire » | Kit prêt-à-brancher / Déclaration CACSI à Enedis / Se démonte quand tu déménages | « Guide en bio » |
 | 17 | « RGE : vérifie en 30 secondes » | france-renov.gouv.fr / Même nom ET même SIRET que le devis / Sinon : non | « 9 autres vérifs en bio » |
-| 18 | « L'erreur à 5 000 € que font 1 propriétaire sur 2 » | Surdimensionner / Revendre beaucoup = gagner peu / La bonne taille = ta conso de jour | « Calcule ta taille : bio » |
+| 18 | « L’erreur à 5 000 € que font beaucoup de propriétaires » | Surdimensionner / Revendre beaucoup = gagner peu / La bonne taille = ta conso de jour | « Calcule ta taille : bio » |
 | 19 | « Micro-onduleurs ou onduleur central ? » | Central : moins cher, à changer vers 10–15 ans / Micro : plus cher, garantie longue / Ombre : micro | « Comparateur de devis en bio » |
 | 20 | « Panneaux solaires : 3 questions avant de signer » | Combien en autoconso ? / Quelle garantie ? / Combien d'acompte ? | « Checklist en bio » |
 | 21 | « Pourquoi lancer la machine à laver à midi » | Le soleil produit à midi / Chaque kWh consommé = 20 c€ / Chaque kWh revendu = 1 c€ | « Plus d'astuces en bio » |
@@ -40,7 +40,7 @@ Chaque ligne du tableau = une vidéo : **le texte d'accroche (0–2 s)**, puis *
 | 27 | « Acompte de 50 % demandé ? » | Au-delà de 30 % : prudence / Jamais tout avant la pose / Faillites fréquentes | « Checklist en bio » |
 | 28 | « Faut-il attendre que les prix baissent ? » | Les prix ont déjà beaucoup baissé / Ce qui compte : bonne taille et bon prix / Ne rien faire est aussi un choix | « Décide en 20 min : bio » |
 | 29 | « Le solaire n'est pas rentable pour tout le monde » | Toit au nord / Peu de conso en journée / Devis > 3 €/Wc | « Vérifie ton cas : bio » |
-| 30 | « Résumé : panneaux solaires en 2026 en 30 secondes » | Revente ~1 c€ / Autoconso = tout / Petit et bien utilisé > grand | « Checklist gratuite en bio » |
+| 30 | « Résumé : panneaux solaires en 2026 en 15 secondes » | Revente ~1 c€ / Autoconso = tout / Petit et bien utilisé > grand | « Checklist gratuite en bio » |
 
 **Ensuite :** recommence le cycle en changeant l'image et la formulation de l'accroche. Les vidéos qui ont le mieux marché (regarde les statistiques), refais-les en 2 ou 3 variantes.
 
