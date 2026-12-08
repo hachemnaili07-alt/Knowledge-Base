@@ -1,0 +1,302 @@
+[
+ {
+  "jour": 1,
+  "accroche": "Le surplus solaire est racheté 1 centime. Oui, 1.",
+  "points": [
+   "Avant juin 2026 : ~4 c€",
+   "Maintenant : ~1,1 c€",
+   "Prime supprimée"
+  ],
+  "conclusion": "Checklist gratuite en bio"
+ },
+ {
+  "jour": 2,
+  "accroche": "Un commercial t'a promis des panneaux autofinancés ?",
+  "points": [
+   "La revente rapporte ~1 c€/kWh",
+   "La prime n'existe plus",
+   "« Autofinancé » = faux"
+  ],
+  "conclusion": "10 vérifications : lien en bio"
+ },
+ {
+  "jour": 3,
+  "accroche": "6 kWc moins rentable que 3 kWc ? Je t'explique",
+  "points": [
+   "6 kWc → retour 22 ans",
+   "3 kWc → 15–17 ans",
+   "Ce qu'on revend ne vaut rien"
+  ],
+  "conclusion": "Calcule ta bonne taille : bio"
+ },
+ {
+  "jour": 4,
+  "accroche": "Le kit solaire à 900 € qui se rembourse en 5 ans",
+  "points": [
+   "800 Wc sur un balcon",
+   "~100 % autoconsommé",
+   "~200 €/an dans le sud"
+  ],
+  "conclusion": "Comparatif kit / toit en bio"
+ },
+ {
+  "jour": 5,
+  "accroche": "La batterie solaire, c'est rentable ?",
+  "points": [
+   "5 kWh ≈ 4 000 €",
+   "~170 € d'économie par an",
+   "Perte sur 12 ans"
+  ],
+  "conclusion": "Alternative : routeur solaire"
+ },
+ {
+  "jour": 6,
+  "accroche": "Le meilleur investissement solaire à 300 €",
+  "points": [
+   "Le routeur solaire",
+   "Il chauffe ton ballon avec ton surplus",
+   "1 kWh sauvé = 20 c€"
+  ],
+  "conclusion": "Checklist gratuite en bio"
+ },
+ {
+  "jour": 7,
+  "accroche": "14 jours. Retiens ce chiffre.",
+  "points": [
+   "Démarchage à domicile = 14 jours de rétractation",
+   "Aucun paiement avant 7 jours",
+   "Lettre recommandée"
+  ],
+  "conclusion": "Partage à tes parents"
+ },
+ {
+  "jour": 8,
+  "accroche": "Combien produit 1 panneau en France ?",
+  "points": [
+   "Nord : ~950 kWh/kWc",
+   "Paris : ~1 050",
+   "Marseille : ~1 400"
+  ],
+  "conclusion": "Ton chiffre exact : PVGIS (gratuit)"
+ },
+ {
+  "jour": 9,
+  "accroche": "Le seul chiffre à demander à un installateur",
+  "points": [
+   "Le taux d'autoconsommation",
+   "S'il ne le donne pas : méfiance",
+   "C'est lui qui fait la rentabilité"
+  ],
+  "conclusion": "Checklist en bio"
+ },
+ {
+  "jour": 10,
+  "accroche": "Prix normal des panneaux solaires en 2026",
+  "points": [
+   "3 kWc : 6 500–9 000 €",
+   "6 kWc : 10 000–14 000 €",
+   "Au-delà de 3 €/Wc : alerte"
+  ],
+  "conclusion": "Compare tes devis : bio"
+ },
+ {
+  "jour": 11,
+  "accroche": "TVA 5,5 % sur les panneaux : attention",
+  "points": [
+   "≤ 9 kWc, sur toiture",
+   "Critères carbone et certification",
+   "Un critère manquant = 20 %"
+  ],
+  "conclusion": "Vérifie ton devis"
+ },
+ {
+  "jour": 12,
+  "accroche": "EDF ne t'appellera jamais pour ça",
+  "points": [
+   "Ni l'État, ni EDF, ni la mairie ne démarchent",
+   "C'est une technique d'arnaque",
+   "Raccroche"
+  ],
+  "conclusion": "Checklist gratuite en bio"
+ },
+ {
+  "jour": 13,
+  "accroche": "Panneaux à l'est ou à l'ouest : ça vaut le coup ?",
+  "points": [
+   "Sud = 100 %",
+   "Est-Ouest ≈ 85 %",
+   "Nord ≈ 60 % : à éviter"
+  ],
+  "conclusion": "Simule ton cas : bio"
+ },
+ {
+  "jour": 14,
+  "accroche": "Ton compteur Linky sait si le solaire est rentable chez toi",
+  "points": [
+   "Espace client Enedis",
+   "Active la courbe horaire",
+   "Regarde 10 h–16 h"
+  ],
+  "conclusion": "Méthode complète en bio"
+ },
+ {
+  "jour": 15,
+  "accroche": "J'ai calculé la rentabilité sur 25 ans",
+  "points": [
+   "Usure 0,5 %/an",
+   "Électricité +3 %/an",
+   "Onduleur à changer vers 12 ans"
+  ],
+  "conclusion": "Le simulateur est en bio"
+ },
+ {
+  "jour": 16,
+  "accroche": "Locataire ? Tu peux quand même faire du solaire",
+  "points": [
+   "Kit prêt-à-brancher",
+   "Déclaration CACSI à Enedis",
+   "Se démonte quand tu déménages"
+  ],
+  "conclusion": "Guide en bio"
+ },
+ {
+  "jour": 17,
+  "accroche": "RGE : vérifie en 30 secondes",
+  "points": [
+   "france-renov.gouv.fr",
+   "Même nom ET même SIRET que le devis",
+   "Sinon : non"
+  ],
+  "conclusion": "9 autres vérifs en bio"
+ },
+ {
+  "jour": 18,
+  "accroche": "L'erreur à 5 000 € que font 1 propriétaire sur 2",
+  "points": [
+   "Surdimensionner",
+   "Revendre beaucoup = gagner peu",
+   "La bonne taille = ta conso de jour"
+  ],
+  "conclusion": "Calcule ta taille : bio"
+ },
+ {
+  "jour": 19,
+  "accroche": "Micro-onduleurs ou onduleur central ?",
+  "points": [
+   "Central : moins cher, à changer vers 10–15 ans",
+   "Micro : plus cher, garantie longue",
+   "Ombre : micro"
+  ],
+  "conclusion": "Comparateur de devis en bio"
+ },
+ {
+  "jour": 20,
+  "accroche": "Panneaux solaires : 3 questions avant de signer",
+  "points": [
+   "Combien en autoconso ?",
+   "Quelle garantie ?",
+   "Combien d'acompte ?"
+  ],
+  "conclusion": "Checklist en bio"
+ },
+ {
+  "jour": 21,
+  "accroche": "Pourquoi lancer la machine à laver à midi",
+  "points": [
+   "Le soleil produit à midi",
+   "Chaque kWh consommé = 20 c€",
+   "Chaque kWh revendu = 1 c€"
+  ],
+  "conclusion": "Plus d'astuces en bio"
+ },
+ {
+  "jour": 22,
+  "accroche": "Le crédit signé sur place : le vrai piège",
+  "points": [
+   "Crédit affecté",
+   "TAEG pas expliqué",
+   "Rien ne presse : compare"
+  ],
+  "conclusion": "Checklist en bio"
+ },
+ {
+  "jour": 23,
+  "accroche": "Combien rapporte VRAIMENT le solaire en 2026 ?",
+  "points": [
+   "3 kWc ≈ 450 €/an (Paris, bien utilisé)",
+   "Pas 1 500 €",
+   "Méfie-toi des promesses"
+  ],
+  "conclusion": "Simulateur en bio"
+ },
+ {
+  "jour": 24,
+  "accroche": "Le prix de l'électricité augmente : bonne nouvelle pour le solaire ?",
+  "points": [
+   "Oui : chaque kWh autoconsommé vaut plus",
+   "Tarif Bleu ~0,20 €",
+   "Hausse ~2–4 %/an"
+  ],
+  "conclusion": "Simule ton cas : bio"
+ },
+ {
+  "jour": 25,
+  "accroche": "Ce qu'un devis solaire DOIT contenir",
+  "points": [
+   "Marque et modèle",
+   "Production ET autoconso",
+   "Démarches et décennale"
+  ],
+  "conclusion": "Grille complète en bio"
+ },
+ {
+  "jour": 26,
+  "accroche": "Solaire + voiture électrique = combo gagnant ?",
+  "points": [
+   "Recharger en journée = autoconso ↑",
+   "Rentabilité ↑",
+   "Seulement si la voiture est là le jour"
+  ],
+  "conclusion": "Calcule en bio"
+ },
+ {
+  "jour": 27,
+  "accroche": "Acompte de 50 % demandé ?",
+  "points": [
+   "Au-delà de 30 % : prudence",
+   "Jamais tout avant la pose",
+   "Faillites fréquentes"
+  ],
+  "conclusion": "Checklist en bio"
+ },
+ {
+  "jour": 28,
+  "accroche": "Faut-il attendre que les prix baissent ?",
+  "points": [
+   "Les prix ont déjà beaucoup baissé",
+   "Ce qui compte : bonne taille et bon prix",
+   "Ne rien faire est aussi un choix"
+  ],
+  "conclusion": "Décide en 20 min : bio"
+ },
+ {
+  "jour": 29,
+  "accroche": "Le solaire n'est pas rentable pour tout le monde",
+  "points": [
+   "Toit au nord",
+   "Peu de conso en journée",
+   "Devis > 3 €/Wc"
+  ],
+  "conclusion": "Vérifie ton cas : bio"
+ },
+ {
+  "jour": 30,
+  "accroche": "Résumé : panneaux solaires en 2026 en 30 secondes",
+  "points": [
+   "Revente ~1 c€",
+   "Autoconso = tout",
+   "Petit et bien utilisé > grand"
+  ],
+  "conclusion": "Checklist gratuite en bio"
+ }
+]
