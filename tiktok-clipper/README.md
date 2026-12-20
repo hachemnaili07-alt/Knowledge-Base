@@ -72,3 +72,7 @@ Les passages nettement moins bons que le meilleur sont écartés. Mieux vaut 3 b
 - **Publie régulièrement** : 1 à 3 clips par jour, c'est ce qui fait grandir un compte.
 - Si tu fais des clips **pour d'autres créateurs**, demande-leur l'autorisation : c'est aussi comme ça qu'on se fait payer pour ce travail.
 - Le fichier `transcription.json` est gardé : relancer avec d'autres réglages (couleur, durée…) est alors beaucoup plus rapide.
+
+## Exemple
+
+`exemple_clip.mp4` : un clip produit par cet outil à partir d'une vidéo de test (image de test + voix de synthèse).
