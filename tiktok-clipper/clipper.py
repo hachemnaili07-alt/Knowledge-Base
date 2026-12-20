@@ -62,6 +62,13 @@ really very do does did have has had can will would um uh
 """.split())
 
 
+DEBUTS_DEPENDANTS = (
+    r"^(et|mais|sauf|donc|alors|puis|ensuite|bon|résultat|d'ailleurs|du coup|"
+    r"c'est|c’est|ça|ce|cela|il|elle|ils|elles|lui|eux|là|aussi|"
+    r"and|but|so|then|that|this|it|he|she|they)\b"
+)
+
+
 @dataclass
 class Mot:
     debut: float
@@ -243,6 +250,10 @@ def noter(phrases: list[Phrase], energie: list[float], energie_moy: float,
     accroche += 1.0 if "!" in premiere else 0
     accroche += 1.0 if re.search(r"\d", premiere) else 0
     accroche += 0.5 if re.match(r"^(tu|vous|you)\b", premiere.lower()) else 0
+    # Un clip qui commence par « Et… », « Mais… », « C'est fou… » dépend de ce qui
+    # précède : le spectateur ne comprend pas, il scrolle.
+    if re.match(DEBUTS_DEPENDANTS, premiere.lower()):
+        accroche -= 2.5
     accroche = min(accroche, 5.0)
 
     # Intensité tout au long du clip.
