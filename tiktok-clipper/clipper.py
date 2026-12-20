@@ -378,10 +378,15 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     lignes = []
     mots = [m for p in clip.phrases for m in p.mots]
-    for groupe in groupes_mots(mots, mots_par_ligne):
+    groupes = groupes_mots(mots, mots_par_ligne)
+    for g, groupe in enumerate(groupes):
+        suivant = groupes[g + 1][0].debut if g + 1 < len(groupes) else clip.fin + 0.35
         for k, mot in enumerate(groupe):
             debut = mot.debut - clip.debut
-            fin = (groupe[k + 1].debut if k + 1 < len(groupe) else mot.fin + 0.15) - clip.debut
+            fin = (groupe[k + 1].debut if k + 1 < len(groupe)
+                   else min(mot.fin + 0.15, suivant)) - clip.debut
+            if fin <= debut:
+                continue
             morceaux = []
             for idx, autre in enumerate(groupe):
                 t = echapper_ass(autre.texte.upper())
